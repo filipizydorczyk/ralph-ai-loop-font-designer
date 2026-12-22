@@ -438,3 +438,9 @@ a.row__title:hover {
 .export-issues__hint { color: var(--ink-muted); font-size: var(--fs-fine); }
 .export-formats { border: 0; margin: 12px 0; padding: 0; display: grid; gap: 4px; }
 .export-formats legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.export-guide { margin-top: 16px; display: grid; gap: 8px; }
+.export-guide ol { margin: 0; padding-left: 20px; }
+.export-guide__block { display: grid; gap: 6px; justify-items: start; }
+.export-guide pre { margin: 0; max-width: 100%; overflow-x: auto; padding: 8px; background: var(--canvas-alt); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--fs-fine); }
+.export-guide__preview-label { display: grid; gap: 4px; font-weight: 600; }
+.export-guide__preview { font-size: 24px; font-weight: 400; padding: 8px; resize: vertical; color: var(--ink); background: var(--canvas); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); }

@@ -1,6 +1,94 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type ExportFormat, type ExportResult, exportProject } from "./api";
 import { type ExportIssue, hasBlockers } from "../shared/export-validation.js";
+import type { Variant } from "../shared/model.js";
+import { fontFaceSnippet, previewFile, usageSnippet } from "./exportGuide";
+
+function ExportGuide({
+  result,
+  variants,
+  licenseName,
+}: {
+  result: ExportResult;
+  variants: Variant[];
+  licenseName: string;
+}) {
+  const css = fontFaceSnippet(variants, result.files);
+  const firstVariant = Math.min(...result.files.map((f) => f.variant));
+  const family = variants[firstVariant]?.familyName ?? "";
+  const usage = usageSnippet(family);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [text, setText] = useState("The quick brown fox jumps over the lazy dog 0123456789");
+  const [previewFamily, setPreviewFamily] = useState<string | null>(null);
+  const preview = previewFile(result.files, firstVariant);
+  const previewUrl = preview?.url;
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    const name = `export-preview-${result.exportId}`;
+    const face = new FontFace(name, `url(${previewUrl})`);
+    let live = true;
+    face
+      .load()
+      .then(() => {
+        document.fonts.add(face);
+        if (live) setPreviewFamily(name);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+      document.fonts.delete(face);
+    };
+  }, [previewUrl, result.exportId]);
+
+  const copy = (key: string, value: string) => {
+    navigator.clipboard
+      .writeText(value)
+      .then(() => setCopied(key))
+      .catch(() => setCopied(null));
+  };
+
+  return (
+    <section className="export-guide" aria-label="Export guide">
+      <h3 className="export-issues__title">Use it on a website</h3>
+      <ol>
+        <li>Copy the exported files into a folder such as <code>fonts/</code> next to your CSS.</li>
+        <li>Add the <code>@font-face</code> rule below to your stylesheet.</li>
+        <li>Use the font family in your CSS.</li>
+      </ol>
+      <div className="export-guide__block">
+        <pre aria-label="@font-face snippet"><code>{css}</code></pre>
+        <button type="button" className="btn" onClick={() => copy("css", css)}>
+          Copy @font-face
+        </button>
+      </div>
+      <div className="export-guide__block">
+        <pre aria-label="font-family usage"><code>{usage}</code></pre>
+        <button type="button" className="btn" onClick={() => copy("usage", usage)}>
+          Copy usage
+        </button>
+      </div>
+      <p role="status" className="export-issues__hint">
+        {copied ? "Copied to clipboard." : ""}
+      </p>
+      <label className="export-guide__preview-label">
+        Preview with the exported font
+        <textarea
+          aria-label="Preview text"
+          className="export-guide__preview"
+          rows={3}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          style={previewFamily ? { fontFamily: `"${previewFamily}", sans-serif` } : undefined}
+        />
+      </label>
+      <p className="export-issues__hint">
+        License reminder: {licenseName ? `this font is under ${licenseName}.` : "the license is unknown."} Check that
+        it allows redistribution and keep the copyright notice and license text with the font files.
+      </p>
+    </section>
+  );
+}
 
 const FORMATS: { id: ExportFormat; label: string; note: string }[] = [
   { id: "ttf", label: "TTF", note: "TrueType; curves converted to quadratic" },
@@ -18,7 +106,11 @@ export function ExportPanel({
   variantIndex,
   variantCount,
   dirty,
+  variants,
+  licenseName,
 }: {
+  variants: Variant[];
+  licenseName: string;
   issues: ExportIssue[];
   variantName: string;
   onJump: (glyph: string) => void;
@@ -145,6 +237,7 @@ export function ExportPanel({
           </ul>
         </div>
       )}
+      {result && <ExportGuide result={result} variants={variants} licenseName={licenseName} />}
     </section>
   );
 }

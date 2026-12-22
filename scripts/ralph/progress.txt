@@ -144,3 +144,9 @@ Started: 12/22/2026 10:04:30
 - Browser check not run (no Playwright installed); verified built server via HTTP (3 files written).
 - **Learnings:** opentype.js 2.x writes only CFF OTF; fonteditor-core exports `woff2` from main (call `woff2.init()` once for WASM). Constructor options copyright/license/licenseURL set name-table text; setting font.names.X directly throws.
 ---
+
+## 2026-12-22 - US-024
+- Added src/exportGuide.ts (+test): fontFaceSnippet (woff2 > ttf/otf, weight/style from variant style, font-display swap), usageSnippet, previewFile. ExportPanel now shows an ExportGuide after export (install steps, copyable snippets, live preview textarea using FontFace API from the export URL, license reminder). ExportPanel takes variants + licenseName props.
+- Verified with Playwright against built server.
+- **Learnings:** snippet assumes files are placed in fonts/ (pathPrefix param).
+---
