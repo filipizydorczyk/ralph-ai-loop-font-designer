@@ -428,3 +428,11 @@ a.row__title:hover {
 .variants__item { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font: inherit; color: var(--ink); background: transparent; border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); cursor: pointer; text-align: left; }
 .variants__item.is-active { border-color: var(--accent); border-width: 2px; padding: 5px 9px; }
 .variants__meta { color: var(--ink-muted); font-size: 0.75rem; }
+.export-issues { margin: var(--space-2) 0; font-size: var(--fs-fine); }
+.export-issues ul { list-style: none; margin: 0; padding: 0; }
+.export-issues li { padding: var(--space-2) 0 var(--space-2) var(--space-3); border-left: 3px solid var(--hairline); margin-bottom: var(--space-2); }
+.export-issues p { margin: 0 0 var(--space-1); }
+.export-issues--blocker li { border-left-color: var(--danger); }
+.export-issues__title { font-size: var(--fs-caption); margin: 0 0 var(--space-2); }
+.export-issues--blocker .export-issues__title { color: var(--danger); }
+.export-issues__hint { color: var(--ink-muted); font-size: var(--fs-fine); }

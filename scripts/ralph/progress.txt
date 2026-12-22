@@ -133,3 +133,8 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright (create, switch, rename, delete with confirm).
 - **Learnings:** @types/opentype.js lacks weightClass/italicAngle: options object is cast in variantToFont. Tests reading head/os2 must round-trip via toArrayBuffer + parse (tables are built lazily). New variant defaults to a copy of the active one (checkbox for empty outlines).
 ---
+## 2026-12-22 - US-022
+- Added shared/export-validation.ts (validateVariant -> blocker/warning issues with message, fix hint, glyph link; hasBlockers) + export-validation.test.ts (per rule), src/ExportPanel.tsx in the inspector (blocker/warning lists, "Go to glyph" jumps via Editor.jumpToGlyph, Export button disabled while blockers; onExport prop is unset until US-023 wires it).
+- Verified with Playwright against built server (starter font passes, panel renders, export disabled).
+- **Learnings:** control chars/spaces (U+0000-0020, 007F-00A0, etc.) are allowed to be empty; the starter font has .null/uni000D empty glyphs. US-023 should pass onExport to ExportPanel and reuse validateVariant server-side if needed.
+---

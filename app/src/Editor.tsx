@@ -7,6 +7,8 @@ import { ShapePanel } from "./ShapePanel";
 import { WeightPanel } from "./WeightPanel";
 import { AlignPanel } from "./AlignPanel";
 import { VariantsPanel } from "./VariantsPanel";
+import { ExportPanel } from "./ExportPanel";
+import { validateVariant } from "../shared/export-validation.js";
 import { type AlignEdge, type AlignScope, alignItems, alignOutline, type DistributeAxis, distributeItems } from "./align";
 import { applyWeight, DEFAULT_WEIGHT, type WeightParams } from "./weight";
 import { applyShape, DEFAULT_SHAPE, type ShapeParams } from "./shape";
@@ -287,6 +289,15 @@ export function Editor({
     setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
     setWeightParams((w) => ({ ...DEFAULT_WEIGHT, tool: w.tool }));
   };
+  const exportIssues = useMemo(() => (variant ? validateVariant(variant, project) : []), [variant, project]);
+  const jumpToGlyph = (name: string) => {
+    setSelected(name);
+    setSelectedNames([name]);
+    setCanvasSel([]);
+    setSpacingDraft(null);
+    setSpacingAuto(null);
+    setParams(DEFAULT_TRANSFORM);
+  };
   const xHeight = useMemo(() => (variant ? xHeightOf(glyphs, variant.metrics) : 0), [glyphs, variant]);
 
   return (
@@ -432,6 +443,9 @@ export function Editor({
                 />
               )}
               <Inspector project={project} onChange={edit} />
+              {variant && (
+                <ExportPanel issues={exportIssues} variantName={variant.styleName || variant.style} onJump={jumpToGlyph} />
+              )}
             </>
           )}
         </aside>
