@@ -444,3 +444,18 @@ a.row__title:hover {
 .export-guide pre { margin: 0; max-width: 100%; overflow-x: auto; padding: 8px; background: var(--canvas-alt); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--fs-fine); }
 .export-guide__preview-label { display: grid; gap: 4px; font-weight: 600; }
 .export-guide__preview { font-size: 24px; font-weight: 400; padding: 8px; resize: vertical; color: var(--ink); background: var(--canvas); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); }
+
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); max-height: 60vh; overflow: auto; }
+.shortcuts__list { margin: 0; }
+.shortcuts__row { display: flex; gap: var(--space-3); justify-content: space-between; padding: 2px 0; font-size: var(--fs-caption); }
+.shortcuts__row dt, .shortcuts__row dd { margin: 0; }
+kbd { font-family: var(--font-mono); font-size: var(--fs-fine); padding: 1px 6px; border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); background: var(--canvas-alt); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

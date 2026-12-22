@@ -150,3 +150,9 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright against built server.
 - **Learnings:** snippet assumes files are placed in fonts/ (pathPrefix param).
 ---
+
+## 2026-12-22 - US-025
+- Added src/shortcuts.ts (shortcut list + TOOL_PANELS) and src/ShortcutsOverlay.tsx (native dialog, opened with "?" or the Shortcuts button). Editor global shortcuts: Ctrl+S save, Ctrl+E focus export, Ctrl+A select all glyphs (canvas: all points), Alt+1..7 focus inspector panels; Save/Undo/Redo have tooltips. prefers-reduced-motion CSS; --ink-muted darkened and dark --on-accent black for AA contrast; removed invalid aria-multiselectable from glyph list.
+- Added axe-core devDependency and app/scripts/a11y-check.mjs (axe on projects/editor/shortcuts, light+dark): 0 violations. Verified shortcuts with Playwright.
+- **Learnings:** a11y-check needs `playwright` (not a project dep): install in a temp dir, copy the script there plus `npm i axe-core`, run `node a11y-check.mjs` against the built server (port 3001). The global key handler skips events with defaultPrevented, so canvas-level handlers win. eslint ignores app/scripts.
+---

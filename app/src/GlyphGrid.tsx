@@ -142,7 +142,7 @@ export function GlyphGrid({
       {visible.length === 0 ? (
         <p className="state">No glyphs match “{query}”.</p>
       ) : (
-        <ul className="glyphs glyph-grid" ref={listRef} onKeyDown={onKeyDown} aria-multiselectable="true">
+        <ul className="glyphs glyph-grid" ref={listRef} onKeyDown={onKeyDown}>
           {visible.map((g) => {
             const base = baseline.get(g.name);
             const edited = base !== g && JSON.stringify(base) !== JSON.stringify(g);

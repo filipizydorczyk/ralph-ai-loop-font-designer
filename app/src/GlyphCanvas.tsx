@@ -185,6 +185,11 @@ export function GlyphCanvas({
       e.preventDefault();
       return;
     }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "a") {
+      setSel(glyph.contours.flatMap((c, ci) => c.points.map((_, pi) => ({ c: ci, p: pi }))));
+      e.preventDefault();
+      return;
+    }
     if (sel.length > 0) {
       const big = e.shiftKey ? NUDGE_BIG : NUDGE;
       if (e.key === "ArrowLeft") nudge(-big, 0);

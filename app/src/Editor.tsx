@@ -8,6 +8,8 @@ import { WeightPanel } from "./WeightPanel";
 import { AlignPanel } from "./AlignPanel";
 import { VariantsPanel } from "./VariantsPanel";
 import { ExportPanel } from "./ExportPanel";
+import { ShortcutsOverlay } from "./ShortcutsOverlay";
+import { TOOL_PANELS } from "./shortcuts";
 import { validateVariant } from "../shared/export-validation.js";
 import { type AlignEdge, type AlignScope, alignItems, alignOutline, type DistributeAxis, distributeItems } from "./align";
 import { applyWeight, DEFAULT_WEIGHT, type WeightParams } from "./weight";
@@ -300,6 +302,47 @@ export function Editor({
   };
   const xHeight = useMemo(() => (variant ? xHeightOf(glyphs, variant.metrics) : 0), [glyphs, variant]);
 
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const shortcutRef = useRef({ save, glyphs, inspectorOpen, state });
+  useEffect(() => {
+    shortcutRef.current = { save, glyphs, inspectorOpen, state };
+  });
+  useEffect(() => {
+    const focusPanel = (label: string) => {
+      const go = () => {
+        const sec = document.querySelector<HTMLElement>(`.editor__inspector section[aria-label="${label}"]`);
+        sec?.scrollIntoView({ block: "nearest" });
+        sec?.querySelector<HTMLElement>("input:not([disabled]),select:not([disabled]),button:not([disabled])")?.focus();
+      };
+      if (shortcutRef.current.inspectorOpen) go();
+      else {
+        setInspectorOpen(true);
+        setTimeout(go, 0);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      const mod = e.ctrlKey || e.metaKey;
+      const k = e.key.toLowerCase();
+      if (mod && !e.altKey && k === "s") {
+        if (!/^(saving|saved)$/.test(shortcutRef.current.state)) shortcutRef.current.save();
+      } else if (mod && !e.altKey && k === "e") focusPanel("Export");
+      else if (mod && !e.altKey && k === "a" && !typing) {
+        const gs = shortcutRef.current.glyphs;
+        setSelectedNames(gs.map((g) => g.name));
+      } else if (e.altKey && !mod && /^[1-7]$/.test(e.code.replace("Digit", ""))) {
+        const p = TOOL_PANELS.find((x) => x.key === e.code.replace("Digit", ""));
+        if (p) focusPanel(p.label);
+      } else if (e.key === "?" && !mod && !typing) setShowShortcuts(true);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="editor">
       <header className="editor__bar">
@@ -323,10 +366,13 @@ export function Editor({
         <button type="button" className="btn" onClick={doRedo} disabled={!canRedo(history)} title="Redo (Ctrl+Shift+Z)">
           Redo
         </button>
+        <button type="button" className="btn" onClick={() => setShowShortcuts(true)} title="Keyboard shortcuts (?)">
+          Shortcuts
+        </button>
         <span className={`save-state save-state--${state}`} role="status" aria-live="polite">
           {STATUS_TEXT[state]}
         </span>
-        <button type="button" className="btn btn--primary" onClick={save} disabled={state === "saving" || state === "saved"}>
+        <button type="button" className="btn btn--primary" title="Save (Ctrl+S)" onClick={save} disabled={state === "saving" || state === "saved"}>
           {state === "failed" ? "Retry save" : "Save"}
         </button>
       </header>
@@ -450,6 +496,7 @@ export function Editor({
           )}
         </aside>
       </div>
+      {showShortcuts && <ShortcutsOverlay onClose={() => setShowShortcuts(false)} />}
     </div>
   );
 }

@@ -39,7 +39,7 @@
   --canvas-alt: #f5f5f7;
   --surface: #fafafc;
   --ink: #1d1d1f;
-  --ink-muted: #7a7a7a;
+  --ink-muted: #6e6e73;
   --hairline: #e0e0e0;
   --divider-soft: #f0f0f0;
   --accent: #0066cc;
@@ -60,6 +60,7 @@
     --divider-soft: #2a2a2c;
     --accent: #2997ff;
     --accent-focus: #2997ff;
+    --on-accent: #000000;
     --danger: #ff453a;
     --success: #30d158;
   }
@@ -75,6 +76,7 @@
   --divider-soft: #2a2a2c;
   --accent: #2997ff;
   --accent-focus: #2997ff;
+  --on-accent: #000000;
   --danger: #ff453a;
   --success: #30d158;
 }
