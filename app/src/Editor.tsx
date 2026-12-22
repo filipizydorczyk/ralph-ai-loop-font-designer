@@ -238,7 +238,22 @@ export function Editor({
         <main className="editor__canvas" aria-label="Glyph canvas">
           {current ? (
             <>
-              <GlyphCanvas glyph={current} metrics={variant.metrics} xHeight={xHeight} />
+              <GlyphCanvas
+                glyph={current}
+                metrics={variant.metrics}
+                xHeight={xHeight}
+                onChange={(g, lbl) =>
+                  edit(
+                    {
+                      ...project,
+                      variants: project.variants.map((v, vi) =>
+                        vi === variantIndex ? { ...v, glyphs: v.glyphs.map((x) => (x.name === g.name ? g : x)) } : v,
+                      ),
+                    },
+                    lbl,
+                  )
+                }
+              />
               <p className="editor__caption">
                 {label(current)} · {current.name} · advance {current.advanceWidth}
               </p>

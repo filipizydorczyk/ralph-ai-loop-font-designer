@@ -89,3 +89,9 @@ Started: 12/22/2026 10:04:30
 - Undo/redo keep the latest server revision (content only restored). Browser check not run: no editing tool exists yet; metadata Apply is the only edit source.
 - **Learnings:** all editing tools must go through Editor's onChange(project) (optionally with a label) to be undoable.
 ---
+
+## 2026-12-22 - US-014
+- Added src/pointEdit.ts (pure ops: moveSelection, addPointOnSegment [de Casteljau], nearestSegment, deleteSelection, toggleSmooth, selectInRect, isSmooth, isValidGlyph) + pointEdit.test.ts. GlyphCanvas now edits: click/shift-click select points and handles, drag (live preview, one undo step on release), marquee, arrow nudge (Shift=10), Delete, S/button toggle smooth, double-click outline or Alt+A to add a point. Editor passes onChange(glyph,label) that updates the glyph in the active variant via edit().
+- Verified with Playwright against built server (select, drag, nudge, marquee, smooth, delete, undo, add point).
+- **Learnings:** selection is {c,p,h?}[] stored per glyph name in GlyphCanvas; drag uses a live glyph and commits once on pointerup. Arrow keys pan only when nothing is selected. Playwright checks need ~1.5s settle after opening the editor (view refit) before reading point positions.
+---

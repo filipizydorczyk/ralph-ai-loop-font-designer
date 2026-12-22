@@ -400,6 +400,10 @@ a.row__title:hover {
 .gcanvas__handle { stroke: var(--accent); stroke-width: 1; }
 .gcanvas__handle-dot { fill: var(--canvas); stroke: var(--accent); stroke-width: 1; }
 .gcanvas__point { fill: var(--canvas); stroke: var(--ink); stroke-width: 1.5; }
+.gcanvas__point.is-selected { fill: var(--accent); stroke: var(--accent); }
+.gcanvas__handle-dot.is-selected { fill: var(--accent); }
+.gcanvas__marquee { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.gcanvas__sep { width: 1px; align-self: stretch; background: var(--hairline); }
 .editor__preview { font-family: var(--font-mono); font-size: min(40vh, 22rem); line-height: 1; }
 .editor__caption { margin: var(--space-3) 0 0; color: var(--ink-muted); font-size: var(--fs-caption); }
 @media (max-width: 900px) {
