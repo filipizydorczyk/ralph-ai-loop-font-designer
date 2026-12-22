@@ -4,6 +4,8 @@ import { GlyphGrid, glyphLabel } from "./GlyphGrid";
 import { TransformPanel } from "./TransformPanel";
 import { SpacingPanel } from "./SpacingPanel";
 import { ShapePanel } from "./ShapePanel";
+import { WeightPanel } from "./WeightPanel";
+import { applyWeight, DEFAULT_WEIGHT, type WeightParams } from "./weight";
 import { applyShape, DEFAULT_SHAPE, type ShapeParams } from "./shape";
 import { DEFAULT_TRANSFORM, isIdentity, transformGlyph, type TransformParams } from "./transform";
 import type { Sel } from "./pointEdit";
@@ -173,6 +175,15 @@ export function Editor({
     () => (current && shapeParams.active ? applyShape(current, canvasSel, shapeParams) : null),
     [current, canvasSel, shapeParams],
   );
+  const [weightParams, setWeightParams] = useState<WeightParams>(DEFAULT_WEIGHT);
+  const weightPreview = useMemo(
+    () => (current && weightParams.active ? applyWeight(current, weightParams) : null),
+    [current, weightParams],
+  );
+  const applyWeightTool = () => {
+    if (!weightPreview) return;
+    commitGlyph(weightPreview, "Weight / slant / mirror");
+  };
   const applyShaping = () => {
     if (!shapePreview) return;
     commitGlyph(shapePreview, "Outline shaping");
@@ -192,6 +203,7 @@ export function Editor({
   function commitGlyph(g: Glyph, lbl: string) {
     setParams(DEFAULT_TRANSFORM);
     setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
+    setWeightParams((w) => ({ ...DEFAULT_WEIGHT, tool: w.tool }));
     edit(
       {
         ...project,
@@ -280,6 +292,7 @@ export function Editor({
                 setSelected(name);
                 setParams(DEFAULT_TRANSFORM);
                 setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
+                setWeightParams((w) => ({ ...DEFAULT_WEIGHT, tool: w.tool }));
               }}
             />
           )}
@@ -288,7 +301,7 @@ export function Editor({
           {current ? (
             <>
               <GlyphCanvas
-                glyph={preview ?? shapePreview ?? spacingWorking ?? current}
+                glyph={preview ?? shapePreview ?? weightPreview ?? spacingWorking ?? current}
                 metrics={variant.metrics}
                 xHeight={xHeight}
                 onChange={commitGlyph}
@@ -315,6 +328,7 @@ export function Editor({
             <>
               <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
               <ShapePanel params={shapeParams} onParams={setShapeParams} onApply={applyShaping} scopeLabel={scopeLabel} />
+              <WeightPanel params={weightParams} onParams={setWeightParams} onApply={applyWeightTool} />
               {current && (
                 <SpacingPanel glyph={current} working={spacingWorking} onWorking={setSpacingDraft} onApply={applySpacing} />
               )}

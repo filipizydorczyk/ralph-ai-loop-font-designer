@@ -111,3 +111,9 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright (round preview, apply, undo).
 - **Learnings:** shaping tools act on canvas-selected points (all points if none selected); simplify only removes points between straight segments and keeps >=3 points on closed contours; sharpen only collapses short curves (<= 2*radius) between straight lines. Point indices change after shaping, so canvas selection may be stale after Apply.
 ---
+## 2026-12-22 - US-018
+- Added src/weight.ts (offsetGlyph via clipper-lib union + round-join ClipperOffset, slantGlyph about baseline, mirrorGlyph h (advance center)/v (outline center) with winding preserved) + weight.test.ts, src/WeightPanel.tsx, src/clipper-lib.d.ts (hand-written types). Editor holds weightParams/weightPreview; Apply = one undo step.
+- Offset limits: curves flattened to 16-segment polylines (result has only straight segments, no handles); open contours kept untouched; fully collapsed contours vanish when thinning. Whole-glyph only.
+- Verified with Playwright (offset preview, apply, undo).
+- **Learnings:** clipper-lib is CJS with no types (default import + local d.ts). When running the built server for checks, start it with Start-Process and stop by literal PID.
+---
