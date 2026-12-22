@@ -24,7 +24,7 @@
       "title": "Internal glyph model and serialization",
       "description": "As a developer, I need a font-independent glyph/project data model so tools and storage share one format.",
       "acceptanceCriteria": [
-        "Types for Project, Variant, Glyph, Contour, Point (with BÃƒÂ©zier handles), metrics (unitsPerEm, ascender, descender), and license/source metadata",
+        "Types for Project, Variant, Glyph, Contour, Point (with BÃƒÆ’Ã‚Â©zier handles), metrics (unitsPerEm, ascender, descender), and license/source metadata",
         "Converters: opentype.js Font -> model and model -> opentype.js Font",
         "Round-trip unit test: a small font generated in the test with opentype.js (a few glyphs) -> model -> font keeps glyph count and advance widths",
         "Tests pass",
@@ -210,7 +210,7 @@
     },
     {
       "id": "US-014",
-      "title": "Point and BÃƒÂ©zier handle editing",
+      "title": "Point and BÃƒÆ’Ã‚Â©zier handle editing",
       "description": "As a user, I want to edit outline points and handles directly.",
       "acceptanceCriteria": [
         "Select, drag points and handles; marquee-select multiple points; nudge with arrow keys (Shift = larger step)",
@@ -430,7 +430,7 @@
         "Typecheck passes"
       ],
       "priority": 27,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {
