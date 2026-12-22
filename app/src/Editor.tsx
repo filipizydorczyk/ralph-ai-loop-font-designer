@@ -6,6 +6,7 @@ import { SpacingPanel } from "./SpacingPanel";
 import { ShapePanel } from "./ShapePanel";
 import { WeightPanel } from "./WeightPanel";
 import { AlignPanel } from "./AlignPanel";
+import { VariantsPanel } from "./VariantsPanel";
 import { type AlignEdge, type AlignScope, alignItems, alignOutline, type DistributeAxis, distributeItems } from "./align";
 import { applyWeight, DEFAULT_WEIGHT, type WeightParams } from "./weight";
 import { applyShape, DEFAULT_SHAPE, type ShapeParams } from "./shape";
@@ -275,6 +276,17 @@ export function Editor({
     if (!current) return;
     alignGlyphs((g) => distributeItems(g, canvasSel, scope, axis), "Distribute", new Set([current.name]));
   };
+  const switchVariant = (i: number) => {
+    setVariantIndex(i);
+    setSelected(null);
+    setSelectedNames([]);
+    setCanvasSel([]);
+    setSpacingDraft(null);
+    setSpacingAuto(null);
+    setParams(DEFAULT_TRANSFORM);
+    setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
+    setWeightParams((w) => ({ ...DEFAULT_WEIGHT, tool: w.tool }));
+  };
   const xHeight = useMemo(() => (variant ? xHeightOf(glyphs, variant.metrics) : 0), [glyphs, variant]);
 
   return (
@@ -286,7 +298,7 @@ export function Editor({
         <h1 className="editor__name">{project.name}</h1>
         <label className="editor__variant">
           <span>Variant</span>
-          <select value={variantIndex} onChange={(e) => setVariantIndex(Number(e.target.value))}>
+          <select value={variantIndex} onChange={(e) => switchVariant(Number(e.target.value))}>
             {variants.map((v, i) => (
               <option key={v.style + i} value={i}>
                 {v.styleName || v.style}
@@ -390,6 +402,15 @@ export function Editor({
           </button>
           {inspectorOpen && (
             <>
+              <VariantsPanel
+                variants={variants}
+                index={variantIndex}
+                onSelect={switchVariant}
+                onChange={(next, lbl, i) => {
+                  edit({ ...project, variants: next }, lbl);
+                  switchVariant(i);
+                }}
+              />
               <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
               <ShapePanel params={shapeParams} onParams={setShapeParams} onApply={applyShaping} scopeLabel={scopeLabel} />
               <WeightPanel params={weightParams} onParams={setWeightParams} onApply={applyWeightTool} scopeLabel={scopeLabel} />

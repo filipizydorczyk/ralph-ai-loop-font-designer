@@ -1,4 +1,5 @@
 import { Font, Glyph as OtGlyph, Path } from "./opentype.js";
+import { ITALIC_ANGLE, styleFlags } from "./variants.js";
 import type {
   Contour,
   Glyph,
@@ -161,12 +162,17 @@ export function variantToFont(variant: Variant): Font {
       }),
     );
   }
-  return new Font({
+  const flags = styleFlags(variant.style);
+  // The installed typings lag behind opentype.js 2.x and lack weightClass/italicAngle.
+  const options = {
     familyName: variant.familyName,
     styleName: variant.styleName,
+    weightClass: flags.weightClass,
+    italicAngle: flags.italic ? ITALIC_ANGLE : 0,
     unitsPerEm: variant.metrics.unitsPerEm,
     ascender: variant.metrics.ascender,
     descender: variant.metrics.descender,
     glyphs,
-  });
+  };
+  return new Font(options as unknown as ConstructorParameters<typeof Font>[0]);
 }

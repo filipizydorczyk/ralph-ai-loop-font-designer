@@ -1,4 +1,4 @@
-import type { Glyph, Metrics } from "../shared/model.js";
+import type { Variant } from "../shared/model.js";
 
 export interface ProjectSummary {
   id: string;
@@ -29,13 +29,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export interface ProjectDetail extends ProjectSummary {
   license: { name: string; url?: string; text?: string };
   copyright?: string;
-  variants: {
-    style: string;
-    familyName: string;
-    styleName: string;
-    metrics: Metrics;
-    glyphs: Glyph[];
-  }[];
+  variants: Variant[];
 }
 
 export const getProject = (id: string) => request<ProjectDetail>(`/api/projects/${id}`);

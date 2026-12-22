@@ -128,3 +128,8 @@ Started: 12/22/2026 10:04:30
 - Files: Editor.tsx, GlyphGrid.tsx, SpacingPanel.tsx, WeightPanel.tsx, spacing.ts(+test), global.css. Verified with Playwright (preview in grid, apply, undo for transform and auto-space).
 - **Learnings:** Editor's effSel is [] in batch mode; add new batch-capable tools by adding a fn to batchPreviews and a commitBatch branch in their apply handler.
 ---
+## 2026-12-22 - US-021
+- Added shared/variants.ts (createVariant deep copy or blank outlines, uniqueStyleName, updateVariant/removeVariant, styleFlags) + variants.test.ts, src/VariantsPanel.tsx (list, New/Rename+style/Delete with confirm dialogs, "style-linked set, not a variable font" note). Variant changes go through Editor.edit (undoable); switchVariant resets selection/tool state. variantToFont now sets weightClass (700 for bold) and italicAngle (-12 for italic) so usWeightClass/fsSelection/macStyle are exported correctly. ProjectDetail.variants now uses shared Variant type.
+- Verified with Playwright (create, switch, rename, delete with confirm).
+- **Learnings:** @types/opentype.js lacks weightClass/italicAngle: options object is cast in variantToFont. Tests reading head/os2 must round-trip via toArrayBuffer + parse (tables are built lazily). New variant defaults to a copy of the active one (checkbox for empty outlines).
+---

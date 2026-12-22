@@ -424,3 +424,7 @@ a.row__title:hover {
 .transform__uniform { font-size: 0.875rem; display: flex; gap: 6px; align-items: center; }
 .transform__actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .glyph-cell.is-previewing { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.variants { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.variants__item { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font: inherit; color: var(--ink); background: transparent; border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); cursor: pointer; text-align: left; }
+.variants__item.is-active { border-color: var(--accent); border-width: 2px; padding: 5px 9px; }
+.variants__meta { color: var(--ink-muted); font-size: 0.75rem; }
