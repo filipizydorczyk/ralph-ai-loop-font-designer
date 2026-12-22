@@ -57,6 +57,8 @@ export function Editor({
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedNames, setSelectedNames] = useState<string[]>([]);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  // Below 900px the glyph grid and inspector are drawers; this says which one is open.
+  const [drawer, setDrawer] = useState<null | "glyphs" | "inspector">(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const editCount = useRef(0);
   const dirty = state !== "saved";
@@ -314,7 +316,8 @@ export function Editor({
         sec?.scrollIntoView({ block: "nearest" });
         sec?.querySelector<HTMLElement>("input:not([disabled]),select:not([disabled]),button:not([disabled])")?.focus();
       };
-      if (shortcutRef.current.inspectorOpen) go();
+      setDrawer("inspector");
+      if (shortcutRef.current.inspectorOpen) setTimeout(go, 0);
       else {
         setInspectorOpen(true);
         setTimeout(go, 0);
@@ -360,6 +363,22 @@ export function Editor({
             ))}
           </select>
         </label>
+        <button
+          type="button"
+          className="btn editor__drawer-btn"
+          aria-expanded={drawer === "glyphs"}
+          onClick={() => setDrawer((d) => (d === "glyphs" ? null : "glyphs"))}
+        >
+          Glyphs
+        </button>
+        <button
+          type="button"
+          className="btn editor__drawer-btn"
+          aria-expanded={drawer === "inspector"}
+          onClick={() => setDrawer((d) => (d === "inspector" ? null : "inspector"))}
+        >
+          Tools
+        </button>
         <button type="button" className="btn" onClick={doUndo} disabled={!canUndo(history)} title="Undo (Ctrl+Z)">
           Undo
         </button>
@@ -408,7 +427,10 @@ export function Editor({
           </button>
         </div>
       )}
-      <div className={`editor__body${inspectorOpen ? "" : " editor__body--collapsed"}`}>
+      <div
+        className={`editor__body${inspectorOpen ? "" : " editor__body--collapsed"}${drawer ? ` editor__body--drawer-${drawer}` : ""}`}
+      >
+        {drawer && <button type="button" className="editor__scrim" aria-label="Close panel" onClick={() => setDrawer(null)} />}
         <aside className="editor__glyphs" aria-label="Glyph grid">
           {variant && (
             <GlyphGrid
@@ -451,7 +473,7 @@ export function Editor({
         <aside className="editor__inspector" aria-label="Tool inspector">
           <button
             type="button"
-            className="link"
+            className="link editor__collapse"
             aria-expanded={inspectorOpen}
             onClick={() => setInspectorOpen((o) => !o)}
           >

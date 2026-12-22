@@ -156,3 +156,8 @@ Started: 12/22/2026 10:04:30
 - Added axe-core devDependency and app/scripts/a11y-check.mjs (axe on projects/editor/shortcuts, light+dark): 0 violations. Verified shortcuts with Playwright.
 - **Learnings:** a11y-check needs `playwright` (not a project dep): install in a temp dir, copy the script there plus `npm i axe-core`, run `node a11y-check.mjs` against the built server (port 3001). The global key handler skips events with defaultPrevented, so canvas-level handlers win. eslint ignores app/scripts.
 ---
+## 2026-12-22 - US-026
+- Below 900px the glyph grid and inspector become fixed drawers (Glyphs/Tools buttons in editor bar, scrim closes; Alt+1..7/Ctrl+E open the inspector drawer); canvas fills the body. Existing loading/empty/error states for projects, Google fonts, project view reviewed and kept.
+- Files: Editor.tsx, global.css. Verified with Playwright at 600px and 1280px.
+- **Learnings:** drawer state lives in Editor (drawer); drawers use visibility:hidden so closed panels are not focusable.
+---
