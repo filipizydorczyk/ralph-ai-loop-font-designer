@@ -1,0 +1,451 @@
+﻿{
+  "project": "FontDesigner",
+  "branchName": "ralph/font-designer",
+  "description": "Self-Hosted Font Designer - web app (React+Node+SQLite, Docker) for designing and exporting custom fonts. PRD: tasks/prd-font-designer.md. Read design/apple/DESIGN.md and design/figma/DESIGN.md and the anti-ai-slop skill before UI work.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Scaffold app, tooling and design tokens",
+      "description": "As a developer, I want a runnable frontend+backend skeleton with design tokens so all later work builds on one base.",
+      "acceptanceCriteria": [
+        "`app/` contains Vite+React+TS frontend and Node+TS backend; `npm run dev`, `build`, `test`, `lint`, `typecheck` scripts exist",
+        "Backend serves built frontend and `GET /api/health` returning `{status:\"ok\"}`",
+        "Design tokens (from Apple/Figma DESIGN.md) defined as CSS variables in one file; light and dark canvas supported",
+        "Self-hosted UI fonts (no external font CDN at runtime)",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Internal glyph model and serialization",
+      "description": "As a developer, I need a font-independent glyph/project data model so tools and storage share one format.",
+      "acceptanceCriteria": [
+        "Types for Project, Variant, Glyph, Contour, Point (with BÃ©zier handles), metrics (unitsPerEm, ascender, descender), and license/source metadata",
+        "Converters: opentype.js Font -> model and model -> opentype.js Font",
+        "Round-trip unit test: a small font generated in the test with opentype.js (a few glyphs) -> model -> font keeps glyph count and advance widths",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Bundled starter font",
+      "description": "As a user, I want a starter font bundled with the app so I can begin offline.",
+      "acceptanceCriteria": [
+        "An open-licensed font (e.g. OFL) is bundled, with its license text and source recorded in a `LICENSES` note",
+        "Backend can load it into the internal glyph model (unicode, advance width, outline contours with on/off-curve points)",
+        "Unit test: loading the starter font yields glyphs for at least basic Latin (A-Z, a-z, 0-9)",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Project persistence API (SQLite)",
+      "description": "As a user, I want projects stored on the server so they survive restarts.",
+      "acceptanceCriteria": [
+        "SQLite DB file path configurable via env var (default in `/data`)",
+        "Endpoints: create, list, get, update (save), rename, duplicate, delete",
+        "Saves are atomic (transaction); a failed save leaves the previous version intact",
+        "Each save carries a revision number; stale-revision saves are rejected with a clear error",
+        "Unit/API tests cover each endpoint and failed-save behavior",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Projects home screen",
+      "description": "As a user, I want to see, create, rename, duplicate and delete projects.",
+      "acceptanceCriteria": [
+        "Project list with name, source font, last modified; empty, loading and error states",
+        "\"New project\" flow offering Starter font (and Google Font when online, see US-008)",
+        "Rename inline; duplicate creates a copy named \"<name> copy\"",
+        "Delete requires a confirmation dialog naming the project",
+        "Success/error toasts that are announced to screen readers",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Create project from bundled font offline",
+      "description": "As a user, I want to start a project from the starter font with no internet.",
+      "acceptanceCriteria": [
+        "Creating from starter font works with network blocked (no external requests made)",
+        "New project opens in the editor with all starter glyphs loaded",
+        "Source and license info of the starter font visible in project info",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Safe font file validation",
+      "description": "As an operator, I want imported files validated so unsupported or malicious files are handled safely.",
+      "acceptanceCriteria": [
+        "Accepts TTF/OTF/WOFF (and WOFF2 if the library supports it); checks magic bytes, not just extension",
+        "Max upload size enforced (configurable); parsing wrapped so parse errors return a 4xx with a readable message, never crash the server",
+        "Unsupported formats (e.g. TTC, variable-axis fonts, color fonts) produce a clear \"unsupported\" message",
+        "Unit tests for valid, truncated, wrong-type and oversize files",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Google Fonts browsing and import",
+      "description": "As a user, I want to pick a Google Font as a starting reference when online.",
+      "acceptanceCriteria": [
+        "Backend proxies the Google Fonts metadata API (API key optional via env var; documented); results cached on disk",
+        "UI lists/searches fonts with a preview and shows family, designer and license where available",
+        "Selecting a font downloads the font file server-side, validates it (US-007) and creates a project",
+        "A visible notice states the font is a starting reference and redistribution depends on its license",
+        "When offline or the API fails, a clear message appears, and starter font creation still works",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Source and license metadata",
+      "description": "As a user, I want source and license info kept with the project and exports.",
+      "acceptanceCriteria": [
+        "Project stores source (starter / Google Font name+URL / upload), original license name and text/URL when available, and user-editable copyright and license fields",
+        "Info panel displays them; unknown license shown as \"License unknown - check before redistributing\"",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Editor layout and unsaved-state handling",
+      "description": "As a user, I want a focused editor with clear save state.",
+      "acceptanceCriteria": [
+        "Layout: glyph grid (side), large canvas (center, visual focus), tool inspector (side, collapsible)",
+        "Header shows project name, variant selector, Save button, and a visible \"Unsaved changes\" / \"Saved\" / \"Save failed - retry\" indicator",
+        "`beforeunload` and in-app navigation prompt when unsaved changes exist",
+        "Optional local draft recovery (IndexedDB) after an interrupted or failed save, offered on reopening",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Glyph grid with search and states",
+      "description": "As a user, I want to find and select glyphs quickly.",
+      "acceptanceCriteria": [
+        "Grid renders each glyph as an SVG specimen cell with its character label",
+        "Search by typed character or by `U+XXXX`/glyph name",
+        "Distinct, non-color-only states: selected, edited (dot marker), missing (dashed outline)",
+        "Click selects; Shift-click range; Ctrl/Cmd-click toggles (multi-selection); grid is keyboard navigable (arrow keys, Space/Enter)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Glyph canvas rendering, zoom, pan, grid and guides",
+      "description": "As a user, I want to see and navigate a glyph accurately.",
+      "acceptanceCriteria": [
+        "Opening a glyph renders outline, points, handles, baseline/ascender/descender/x-height guides, advance width and side bearings",
+        "Zoom (wheel, +/-, fit) and pan (Space-drag / middle drag); toggleable grid and guides with snap",
+        "Canvas has an accessible label and keyboard zoom/pan shortcuts",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Undo/redo and operation history",
+      "description": "As a user, I want every edit undoable so nothing is destructive.",
+      "acceptanceCriteria": [
+        "Command-based history per project session; Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z (and Ctrl+Y)",
+        "A multi-glyph edit is a single undo step",
+        "Undo/redo buttons with disabled states; history cleared only on project close",
+        "Unit tests for push/undo/redo/branching",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Point and BÃ©zier handle editing",
+      "description": "As a user, I want to edit outline points and handles directly.",
+      "acceptanceCriteria": [
+        "Select, drag points and handles; marquee-select multiple points; nudge with arrow keys (Shift = larger step)",
+        "Add point on a segment, delete point, toggle point between corner and smooth",
+        "Contours stay closed and valid after edits",
+        "Edits are undoable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Transform tools (move, scale, rotate, skew)",
+      "description": "As a user, I want to transform a glyph or selected points numerically or with handles.",
+      "acceptanceCriteria": [
+        "Inspector has numeric inputs for X/Y offset, scale % (uniform/non-uniform), rotation degrees, skew degrees, with defaults and a Reset button",
+        "Live preview while adjusting; Apply commits, Cancel reverts",
+        "Applies to selected points, or whole glyph if none selected",
+        "Pure transform functions unit-tested",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Spacing tools (advance width and side bearings)",
+      "description": "As a user, I want to adjust advance width and side bearings.",
+      "acceptanceCriteria": [
+        "Inputs for advance width, LSB, RSB; changing LSB shifts outline, RSB changes advance",
+        "\"Auto-space\" option sets bearings by a chosen value; previewable and resettable",
+        "Unit tests for bearing math",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Outline shaping tools (corners, smooth, simplify)",
+      "description": "As a user, I want to round or sharpen corners, smooth curves and simplify outlines.",
+      "acceptanceCriteria": [
+        "Round corners (radius), sharpen corners, smooth curve (strength), simplify (tolerance) with sensible defaults, preview and reset",
+        "Simplify never changes contour closure or reduces a contour below 3 points",
+        "Unit tests on geometry functions",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Weight, slant and mirror tools",
+      "description": "As a user, I want to change stroke thickness, slant and mirror glyphs.",
+      "acceptanceCriteria": [
+        "Expand/contract outline by a distance (offsetting, using a reliable geometry library; documented limits)",
+        "Slant by degrees around baseline; mirror horizontal/vertical",
+        "Preview, apply and reset; results remain valid closed contours",
+        "Unit tests for slant and mirror; offset smoke-tested on several glyphs",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Align and distribute",
+      "description": "As a user, I want to align and distribute selected glyphs or outlines.",
+      "acceptanceCriteria": [
+        "Align left/center/right/top/middle/baseline for selected points/contours within a glyph; for multiple glyphs, align outlines within their advance box",
+        "Distribute selected contours evenly horizontally/vertically (3+ items)",
+        "Unit tests; undoable",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "Multi-glyph apply",
+      "description": "As a user, I want to apply an edit to all selected glyphs.",
+      "acceptanceCriteria": [
+        "When multiple glyphs are selected, inspector shows \"Applies to N glyphs\"",
+        "Transform, spacing and the tools from US-017/US-018 can be applied across the selection with proportions preserved per glyph (scale relative to each glyph's own bounds)",
+        "Preview shows the effect in the grid specimens before commit; incompatible tools are disabled with an explanation",
+        "One undo step reverts the whole batch",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Variants (regular, bold, italic)",
+      "description": "As a user, I want separate variants I can edit independently.",
+      "acceptanceCriteria": [
+        "Project has variants (default: Regular); create (blank copy of existing variant), rename, delete (with confirmation)",
+        "Switching variant swaps all glyph data; edits to one never change another",
+        "Style name and weight/italic flags map to the exported font (usWeightClass, italic bit)",
+        "UI states this is a style-linked set, not a variable font",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Export validation",
+      "description": "As a user, I want export blockers explained before export.",
+      "acceptanceCriteria": [
+        "Checks: `.notdef` and space present, valid unique unicode mapping, no open contours, no empty glyph with non-space unicode, advance widths >= 0, family/style name set, license/copyright present (warning)",
+        "Blockers vs warnings listed with glyph links that jump to the glyph and an actionable fix hint",
+        "Export is disabled while blockers exist",
+        "Unit tests per rule",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Font export (TTF, OTF, WOFF2)",
+      "description": "As a user, I want to export installable font files.",
+      "acceptanceCriteria": [
+        "Export per variant or all variants to TTF, OTF and WOFF2 (any format unsupported by the library is hidden and documented)",
+        "Name table includes family, style, copyright and license info; files stored in the persistent exports directory and downloadable",
+        "Test: exported TTF re-parses with opentype.js and matches glyph count and advance widths; verified with an independent validator (e.g. `fontTools` or OTS) once in a documented manual/CI step",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Export guide with @font-face example",
+      "description": "As a user, I want guidance for using the font on a website.",
+      "acceptanceCriteria": [
+        "After export, a panel shows a copy-able `@font-face` snippet using the actual exported filename(s) (woff2 first, then ttf/otf fallback), `font-weight`, `font-style`, `font-display: swap`, and a `font-family` usage example",
+        "Short install steps (copy files, reference CSS) and a license reminder",
+        "A live preview text area renders with the exported font",
+        "Unit test: snippet generator output for sample names",
+        "Tests pass",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-025",
+      "title": "Keyboard shortcuts and accessibility",
+      "description": "As a keyboard/assistive-technology user, I want all controls reachable and labeled.",
+      "acceptanceCriteria": [
+        "Shortcuts: save, undo/redo, zoom, tool switching, select all, delete, export; \"?\" opens a shortcuts overlay; shortcuts also shown in tooltips",
+        "All controls keyboard operable with visible focus rings; labels/ARIA for inputs, dialogs trap focus and restore it",
+        "Respects `prefers-reduced-motion`; contrast meets WCAG AA",
+        "Automated a11y check (e.g. axe) passes on projects and editor screens",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Responsive layout and states polish",
+      "description": "As a user, I want the app usable on narrower screens with good empty/loading/error states.",
+      "acceptanceCriteria": [
+        "Below ~900px the grid and inspector become drawers; canvas stays primary",
+        "Every async surface has loading, empty, error and success states",
+        "UI reviewed against `anti-ai-slop` checklist and the chosen DESIGN.md tokens",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Docker packaging and docs",
+      "description": "As an operator, I want to self-host with one command and keep my data.",
+      "acceptanceCriteria": [
+        "Multi-stage `Dockerfile` (non-root user) and `docker-compose.yml` with a named/bind volume at `/data` (DB and exports), `PORT` env var (default 3000) and `HEALTHCHECK` hitting `/api/health`",
+        "`docker compose up --build` starts the app; project created, container restarted, project still present (verified)",
+        "`README` section documents: setup, env vars, storage layout, backup/restore (stop container or use SQLite `.backup`, copy `/data`), updating, Google API key, offline behavior, licensing note",
+        "`.dockerignore` and `.env.example` included",
+        "Typecheck passes"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-028",
+      "title": "End-to-end acceptance test",
+      "description": "As a maintainer, I want an automated check of the main acceptance flow.",
+      "acceptanceCriteria": [
+        "E2E (Playwright or equivalent) covers: create from starter offline, edit one glyph, apply an edit to multiple glyphs, save, reload, rename, export TTF, delete with confirmation",
+        "Test runs in CI/documented command and passes",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

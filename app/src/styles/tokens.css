@@ -1,0 +1,80 @@
+/* Single source of design tokens. Apple wins over Figma on conflicts. */
+:root {
+  color-scheme: light dark;
+
+  --font-ui: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --fs-display: 56px;
+  --fs-title: 34px;
+  --fs-lead: 21px;
+  --fs-body: 17px;
+  --fs-caption: 14px;
+  --fs-fine: 12px;
+  --lh-tight: 1.07;
+  --lh-body: 1.47;
+  --ls-display: -0.28px;
+  --ls-body: -0.374px;
+  --ls-caption: -0.224px;
+  --fw-regular: 400;
+  --fw-strong: 600;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 80px;
+
+  --radius-sm: 6px;
+  --radius-md: 11px;
+  --radius-pill: 980px;
+  --hairline-width: 1px;
+  --control-h: 32px;
+
+  /* Light canvas (default) */
+  --canvas: #ffffff;
+  --canvas-alt: #f5f5f7;
+  --surface: #fafafc;
+  --ink: #1d1d1f;
+  --ink-muted: #7a7a7a;
+  --hairline: #e0e0e0;
+  --divider-soft: #f0f0f0;
+  --accent: #0066cc;
+  --accent-focus: #0071e3;
+  --on-accent: #ffffff;
+  --danger: #d70015;
+  --success: #1ea64a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #000000;
+    --canvas-alt: #272729;
+    --surface: #1c1c1e;
+    --ink: #ffffff;
+    --ink-muted: #a1a1a6;
+    --hairline: #3a3a3c;
+    --divider-soft: #2a2a2c;
+    --accent: #2997ff;
+    --accent-focus: #2997ff;
+    --danger: #ff453a;
+    --success: #30d158;
+  }
+}
+
+:root[data-theme="dark"] {
+  --canvas: #000000;
+  --canvas-alt: #272729;
+  --surface: #1c1c1e;
+  --ink: #ffffff;
+  --ink-muted: #a1a1a6;
+  --hairline: #3a3a3c;
+  --divider-soft: #2a2a2c;
+  --accent: #2997ff;
+  --accent-focus: #2997ff;
+  --danger: #ff453a;
+  --success: #30d158;
+}

@@ -1,0 +1,70 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-focus);
+  outline-offset: 2px;
+}
+
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.shell__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--hairline-width) solid var(--hairline);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-caption);
+}
+
+.shell__brand {
+  font-weight: var(--fw-strong);
+}
+
+.shell__status {
+  font-family: var(--font-mono);
+  font-size: var(--fs-fine);
+  color: var(--ink-muted);
+}
+
+.shell__stage {
+  display: grid;
+  place-items: center;
+  padding: var(--space-7) var(--space-5);
+  background: var(--canvas-alt);
+}
+
+.specimen {
+  margin: 0;
+  font-size: clamp(120px, 22vw, 280px);
+  font-weight: var(--fw-strong);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.04em;
+}
+
+.specimen__caption {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-caption);
+}

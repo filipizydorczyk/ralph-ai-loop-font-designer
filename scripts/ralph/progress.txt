@@ -1,0 +1,15 @@
+﻿# Ralph Progress Log
+Started: 12/22/2026 10:04:30
+---
+
+## Codebase Patterns
+- App lives in `app/` (single package): `server/` (Fastify, ESM NodeNext - import with `.js` suffix), `src/` (React). Scripts: dev/build/test/lint/typecheck.
+- Keep `vite.config.ts` (plugins/build) separate from `vitest.config.ts` (tests): vitest bundles its own vite and mixing causes plugin type errors.
+- Design tokens only in `app/src/styles/tokens.css`; fonts self-hosted via @fontsource packages (bundled by Vite).
+- Server: `buildApp({staticDir})` in `server/app.ts`; test with `app.inject`. Prod serve: `npm run build; npm start` (port 3001, PORT env).
+
+## 2026-12-22 - US-001
+- Scaffolded app/ (Vite+React+TS, Fastify backend, /api/health, static serving + SPA fallback, tokens light/dark, Inter + JetBrains Mono self-hosted).
+- Checks: typecheck, lint, test, build pass; verified built server returns health and index. Browser (dev-browser) check not run; placeholder UI only.
+- **Learnings:** git branch was created from current HEAD (no main exists, only master). npm install of vitest@latest failed in this env; vitest 3.x works.
+---
