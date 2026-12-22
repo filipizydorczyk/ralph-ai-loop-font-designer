@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  createGoogleProject,
   createStarterProject,
   deleteProject,
   duplicateProject,
   getProject,
+  type GoogleFont,
   listProjects,
+  searchGoogleFonts,
   type ProjectDetail,
   renameProject,
   type ProjectSummary,
@@ -50,23 +53,110 @@ function Dialog({
   );
 }
 
+function GooglePicker({
+  selected,
+  onSelect,
+}: {
+  selected: string | null;
+  onSelect: (family: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [state, setState] = useState<
+    { status: "loading" } | { status: "error"; message: string } | { status: "ready"; fonts: GoogleFont[] }
+  >({ status: "loading" });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      searchGoogleFonts(query).then(
+        (fonts) => setState({ status: "ready", fonts }),
+        (err: Error) => setState({ status: "error", message: err.message }),
+      );
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  useEffect(() => {
+    if (state.status !== "ready" || state.fonts.length === 0) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href =
+      "https://fonts.googleapis.com/css2?" +
+      state.fonts.map((f) => `family=${encodeURIComponent(f.family).replace(/%20/g, "+")}`).join("&") +
+      "&display=swap";
+    document.head.appendChild(link);
+    return () => link.remove();
+  }, [state]);
+
+  return (
+    <div className="gf">
+      <p className="gf__notice">
+        A Google Font is a starting reference. Whether you may redistribute your modified font depends on the
+        font’s license.
+      </p>
+      <label className="field">
+        <span>Search Google Fonts</span>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="e.g. Roboto Mono"
+        />
+      </label>
+      {state.status === "loading" && <p role="status">Loading Google Fonts…</p>}
+      {state.status === "error" && (
+        <p role="alert" className="gf__error">
+          {navigator.onLine ? state.message : "You are offline. Google Fonts needs an internet connection."} You
+          can still start from the starter font.
+        </p>
+      )}
+      {state.status === "ready" &&
+        (state.fonts.length === 0 ? (
+          <p role="status">No fonts match “{query}”.</p>
+        ) : (
+          <ul className="gf__list" aria-label="Google Fonts">
+            {state.fonts.map((f) => (
+              <li key={f.family}>
+                <label className="gf__item">
+                  <input
+                    type="radio"
+                    name="google-family"
+                    checked={selected === f.family}
+                    onChange={() => onSelect(f.family)}
+                  />
+                  <span className="gf__preview" style={{ fontFamily: `"${f.family}", sans-serif` }}>
+                    {f.family}
+                  </span>
+                  <small>
+                    {[f.designer, f.license, f.category].filter(Boolean).join(" · ") || "Details unavailable"}
+                  </small>
+                </label>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </div>
+  );
+}
+
 function NewProjectDialog({
   onCreate,
   onClose,
 }: {
-  onCreate: (name: string) => Promise<void>;
+  onCreate: (name: string, googleFamily: string | null) => Promise<void>;
   onClose: () => void;
 }) {
   const [name, setName] = useState("My font");
   const [busy, setBusy] = useState(false);
+  const [source, setSource] = useState<"starter" | "google">("starter");
+  const [family, setFamily] = useState<string | null>(null);
+  const canCreate = !busy && name.trim() && (source === "starter" || family);
   return (
     <Dialog title="New project" onClose={onClose}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!name.trim()) return;
+          if (!canCreate) return;
           setBusy(true);
-          await onCreate(name.trim());
+          await onCreate(name.trim(), source === "google" ? family : null);
           setBusy(false);
         }}
       >
@@ -77,37 +167,43 @@ function NewProjectDialog({
         <fieldset className="field">
           <legend>Start from</legend>
           <label className="choice">
-            <input type="radio" name="source" defaultChecked />
+            <input
+              type="radio"
+              name="source"
+              checked={source === "starter"}
+              onChange={() => setSource("starter")}
+            />
             <span>
               Starter font
               <small>IBM Plex Mono Regular, bundled. Works offline.</small>
             </span>
           </label>
-          <label className="choice choice--disabled">
-            <input type="radio" name="source" disabled />
+          <label className="choice">
+            <input
+              type="radio"
+              name="source"
+              checked={source === "google"}
+              onChange={() => setSource("google")}
+            />
             <span>
               Google Font
-              <small>
-                {navigator.onLine
-                  ? "Browsing arrives in a later update."
-                  : "Needs an internet connection."}
-              </small>
+              <small>Pick a family from Google Fonts. Needs an internet connection.</small>
             </span>
           </label>
         </fieldset>
+        {source === "google" && <GooglePicker selected={family} onSelect={setFamily} />}
         <div className="dialog__actions">
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="btn btn--primary" disabled={busy || !name.trim()}>
-            {busy ? "Creating…" : "Create project"}
+          <button type="submit" className="btn btn--primary" disabled={!canCreate}>
+            {busy ? (source === "google" ? "Downloading font…" : "Creating…") : "Create project"}
           </button>
         </div>
       </form>
     </Dialog>
   );
 }
-
 function ProjectRow({
   project,
   onRename,
@@ -390,9 +486,9 @@ function Home() {
       {creating && (
         <NewProjectDialog
           onClose={() => setCreating(false)}
-          onCreate={async (name) => {
+          onCreate={async (name, family) => {
             try {
-              const created = await createStarterProject(name);
+              const created = family ? await createGoogleProject(name, family) : await createStarterProject(name);
               setCreating(false);
               window.location.hash = `#/project/${created.id}`;
             } catch (err) {

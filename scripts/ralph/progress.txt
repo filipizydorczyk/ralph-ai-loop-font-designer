@@ -52,3 +52,10 @@ Started: 12/22/2026 10:04:30
 - Added server/font-validation.ts: parseUploadedFont(buffer, maxBytes) checks magic bytes (TTF/OTF/WOFF), size limit (FONT_MAX_UPLOAD_BYTES, default 10MB), rejects TTC/WOFF2/fvar/COLR/CBDT/sbix/SVG as 415 unsupported, wraps parse errors; throws FontValidationError {code,status,message}. Tests in font-validation.test.ts (builds a WOFF from the starter TTF via zlib).
 - **Learnings:** opentype.js 2.x cannot read WOFF2, so it is rejected with a clear message. Upload routes (US-008/009) should catch FontValidationError and reply with its status + message. opentype logs console warnings on truncated tables (harmless).
 ---
+
+## 2026-12-22 - US-008
+- Added server/google-fonts.ts (GoogleFonts class: list/search/find/download, disk cache with 24h TTL + stale fallback, injectable fetch), server/google-routes.ts (GET /api/google-fonts?q=, POST /api/projects/from-google validating via parseUploadedFont), and a Google Font picker in the new-project dialog (preview via Google CSS, designer/license, redistribution notice, offline/error message).
+- Env: GOOGLE_FONTS_API_KEY (optional; uses Developer API), FONT_DESIGNER_CACHE (cache dir, default <db dir>/cache or /data/cache). Document in US-027 README.
+- Verified with Playwright against built server (real network): search, select, create -> project with 228 glyphs.
+- **Learnings:** keyless list comes from https://fonts.google.com/metadata/fonts (")]}'" prefix optional; fields `designers[]`, no license field -> generic license text); TTF url from fonts.googleapis.com/css?family=X with non-browser UA. Project source kind must be "google-fonts". Tests inject fetchImpl + cacheDir, never hit network.
+---

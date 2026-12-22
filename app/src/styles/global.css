@@ -318,3 +318,11 @@ a.row__title:hover {
   border: var(--hairline-width) solid var(--hairline);
   border-radius: var(--radius-sm);
 }
+
+.gf { margin-block: 12px; }
+.gf__notice { font-size: 0.875rem; padding: 8px 12px; border-left: 3px solid var(--color-accent, currentColor); }
+.gf__error { color: var(--color-danger, #b00020); }
+.gf__list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--color-border, #ccc); }
+.gf__item { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 6px 10px; cursor: pointer; align-items: baseline; }
+.gf__item small { grid-column: 2; opacity: 0.7; }
+.gf__preview { font-size: 1.25rem; }

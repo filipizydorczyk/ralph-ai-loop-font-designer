@@ -55,3 +55,19 @@ export const duplicateProject = (id: string) =>
 
 export const deleteProject = (id: string) =>
   request<void>(`/api/projects/${id}`, { method: "DELETE" });
+
+export interface GoogleFont {
+  family: string;
+  category?: string;
+  designer?: string;
+  license?: string;
+}
+
+export const searchGoogleFonts = (q: string) =>
+  request<{ fonts: GoogleFont[] }>(`/api/google-fonts?q=${encodeURIComponent(q)}`).then((r) => r.fonts);
+
+export const createGoogleProject = (name: string, family: string) =>
+  request<ProjectSummary>("/api/projects/from-google", {
+    method: "POST",
+    body: JSON.stringify({ name, family }),
+  });
