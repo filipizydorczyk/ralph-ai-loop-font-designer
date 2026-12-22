@@ -1,0 +1,206 @@
+import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
+import { type ProjectDetail, saveProject } from "./api";
+import { clearDraft, type Draft, loadDraft, saveDraft } from "./drafts";
+import { setNavGuard, UNSAVED_PROMPT } from "./navGuard";
+
+type SaveState = "saved" | "unsaved" | "saving" | "failed";
+
+const STATUS_TEXT: Record<SaveState, string> = {
+  saved: "Saved",
+  unsaved: "Unsaved changes",
+  saving: "Saving…",
+  failed: "Save failed - retry",
+};
+
+export function Editor({
+  initial,
+  Inspector,
+}: {
+  initial: ProjectDetail;
+  Inspector: ComponentType<{ project: ProjectDetail; onChange: (p: ProjectDetail) => void }>;
+}) {
+  const [project, setProject] = useState(initial);
+  const [state, setState] = useState<SaveState>("saved");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [variantIndex, setVariantIndex] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const editCount = useRef(0);
+  const dirty = state !== "saved";
+
+  useEffect(() => {
+    let live = true;
+    void loadDraft(initial.id).then((d) => {
+      if (live && d) setDraft(d);
+    });
+    return () => {
+      live = false;
+    };
+  }, [initial.id]);
+
+  const edit = useCallback((next: ProjectDetail) => {
+    editCount.current++;
+    setProject(next);
+    setState("unsaved");
+  }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = setTimeout(() => {
+      void saveDraft({ projectId: project.id, baseRevision: project.revision, savedAt: Date.now(), project });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [dirty, project]);
+
+  useEffect(() => {
+    if (!dirty) {
+      setNavGuard(null);
+      return;
+    }
+    setNavGuard(() => window.confirm(UNSAVED_PROMPT));
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      setNavGuard(null);
+    };
+  }, [dirty]);
+
+  function save() {
+    const snapshot = project;
+    const startCount = editCount.current;
+    setState("saving");
+    setSaveError(null);
+    saveProject(snapshot).then(
+      (saved) => {
+        if (editCount.current === startCount) {
+          setProject(saved);
+          setState("saved");
+          void clearDraft(saved.id);
+        } else {
+          // Edited while saving: keep the edits, adopt the new revision.
+          setProject((p) => ({ ...p, revision: saved.revision }));
+          setState("unsaved");
+        }
+      },
+      (err: Error) => {
+        setState("failed");
+        setSaveError(err.message);
+        void saveDraft({ projectId: snapshot.id, baseRevision: snapshot.revision, savedAt: Date.now(), project: snapshot });
+      },
+    );
+  }
+
+  const variants = project.variants;
+  const variant = variants[variantIndex] ?? variants[0];
+  const glyphs = variant?.glyphs ?? [];
+  const current = glyphs.find((g) => g.name === selected) ?? glyphs[0];
+  const label = (g: { unicode: number | null; name: string }) =>
+    g.unicode !== null ? String.fromCodePoint(g.unicode) : g.name;
+
+  return (
+    <div className="editor">
+      <header className="editor__bar">
+        <a className="shell__brand" href="#/">
+          Font Designer
+        </a>
+        <h1 className="editor__name">{project.name}</h1>
+        <label className="editor__variant">
+          <span>Variant</span>
+          <select value={variantIndex} onChange={(e) => setVariantIndex(Number(e.target.value))}>
+            {variants.map((v, i) => (
+              <option key={v.style + i} value={i}>
+                {v.styleName || v.style}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className={`save-state save-state--${state}`} role="status" aria-live="polite">
+          {STATUS_TEXT[state]}
+        </span>
+        <button type="button" className="btn btn--primary" onClick={save} disabled={state === "saving" || state === "saved"}>
+          {state === "failed" ? "Retry save" : "Save"}
+        </button>
+      </header>
+      {saveError && state === "failed" && (
+        <p className="editor__banner editor__banner--error" role="alert">
+          Could not save: {saveError} Your changes are kept in this tab.
+        </p>
+      )}
+      {draft && (
+        <div className="editor__banner" role="region" aria-label="Draft recovery">
+          <span>
+            An unsaved local draft from {new Date(draft.savedAt).toLocaleString()} was found for this project.
+          </span>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              edit({ ...draft.project, revision: project.revision });
+              setDraft(null);
+            }}
+          >
+            Restore draft
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              void clearDraft(project.id);
+              setDraft(null);
+            }}
+          >
+            Discard draft
+          </button>
+        </div>
+      )}
+      <div className={`editor__body${inspectorOpen ? "" : " editor__body--collapsed"}`}>
+        <aside className="editor__glyphs" aria-label="Glyph grid">
+          <ul className="glyphs">
+            {glyphs.map((g) => (
+              <li key={g.name}>
+                <button
+                  type="button"
+                  className="glyphs__item"
+                  title={g.name}
+                  aria-pressed={current?.name === g.name}
+                  onClick={() => setSelected(g.name)}
+                >
+                  {label(g)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+        <main className="editor__canvas" aria-label="Glyph canvas">
+          {current ? (
+            <>
+              <div className="editor__preview" aria-hidden="true">
+                {label(current)}
+              </div>
+              <p className="editor__caption">
+                {current.name} · advance {current.advanceWidth}
+              </p>
+            </>
+          ) : (
+            <p className="state">This variant has no glyphs.</p>
+          )}
+        </main>
+        <aside className="editor__inspector" aria-label="Tool inspector">
+          <button
+            type="button"
+            className="link"
+            aria-expanded={inspectorOpen}
+            onClick={() => setInspectorOpen((o) => !o)}
+          >
+            {inspectorOpen ? "Collapse inspector ›" : "‹ Inspector"}
+          </button>
+          {inspectorOpen && <Inspector project={project} onChange={edit} />}
+        </aside>
+      </div>
+    </div>
+  );
+}

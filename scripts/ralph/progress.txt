@@ -65,3 +65,13 @@ Started: 12/22/2026 10:04:30
 - Verified in browser with Playwright (edit copyright, clear license name).
 - **Learnings:** PATCH body with copyright or license = metadata update, otherwise rename. Edit tool handles CRLF files; PowerShell string .Replace with LF multi-line text silently fails on CRLF files.
 ---
+
+## 2026-12-22 - US-010
+- Added src/Editor.tsx (header with name, variant select, Save button, Saved/Unsaved changes/Saving/Save failed - retry status; glyph grid left, large placeholder canvas center, collapsible inspector right), src/navGuard.ts (confirm on in-app hash navigation, wired in useHashRoute), src/drafts.ts (IndexedDB draft written while dirty, offered as Restore/Discard banner on reopen, cleared after successful save). Save = PUT whole project. MetadataPanel now edits the draft (Apply) instead of PATCHing; Editor takes an Inspector component prop.
+- Fastify bodyLimit raised to 100MB: full project PUT exceeded the 1MB default and the connection was reset.
+- Verified with Playwright: status transitions, nav confirm dismissal, failed/retry save, draft banner on reopen.
+- **Learnings:**
+  - Editing tools should call the Editor's onChange(project) (marks dirty); canvas (US-012) replaces the placeholder preview in .editor__canvas.
+  - react-hooks/refs lint forbids passing ref-using callbacks via render functions; pass components instead.
+  - In PowerShell 5.1 never rewrite source files with Get-Content/Set-Content (mojibake); use edit tool or [IO.File] with explicit UTF8.
+---

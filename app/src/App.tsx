@@ -11,8 +11,9 @@ import {
   type ProjectDetail,
   renameProject,
   type ProjectSummary,
-  updateMetadata,
 } from "./api";
+import { Editor } from "./Editor";
+import { canLeave } from "./navGuard";
 
 const UNKNOWN_LICENSE = "License unknown - check before redistributing";
 
@@ -24,8 +25,6 @@ function MetadataPanel({
   onChange: (p: ProjectDetail) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [copyright, setCopyright] = useState("");
   const [licName, setLicName] = useState("");
   const [licUrl, setLicUrl] = useState("");
@@ -40,28 +39,18 @@ function MetadataPanel({
     setLicName(license.name);
     setLicUrl(license.url ?? "");
     setLicText(license.text ?? "");
-    setError(null);
     setEditing(true);
   }
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    setError(null);
-    updateMetadata(project.id, project.revision, {
-      copyright,
-      license: { name: licName, url: licUrl, text: licText },
-    }).then(
-      (updated) => {
-        setSaving(false);
-        setEditing(false);
-        onChange({ ...project, ...updated });
-      },
-      (err: Error) => {
-        setSaving(false);
-        setError(err.message);
-      },
-    );
+    const clean = (s: string) => s.trim() || undefined;
+    onChange({
+      ...project,
+      copyright: copyright.trim(),
+      license: { name: licName.trim(), url: clean(licUrl), text: clean(licText) },
+    });
+    setEditing(false);
   }
 
   return (
@@ -87,12 +76,11 @@ function MetadataPanel({
             <span>License text</span>
             <textarea value={licText} rows={5} maxLength={50000} onChange={(e) => setLicText(e.target.value)} />
           </label>
-          {error && <p role="alert">{error}</p>}
           <div className="row__actions">
-            <button type="submit" className="btn btn--primary" disabled={saving}>
-              {saving ? "Saving…" : "Save"}
+            <button type="submit" className="btn btn--primary">
+              Apply
             </button>
-            <button type="button" className="btn" onClick={() => setEditing(false)} disabled={saving}>
+            <button type="button" className="btn" onClick={() => setEditing(false)}>
               Cancel
             </button>
           </div>
@@ -404,8 +392,18 @@ function ProjectRow({
 
 function useHashRoute() {
   const [hash, setHash] = useState(window.location.hash);
+  const accepted = useRef(window.location.hash);
   useEffect(() => {
-    const onChange = () => setHash(window.location.hash);
+    const onChange = () => {
+      const next = window.location.hash;
+      if (next === accepted.current) return;
+      if (!canLeave()) {
+        window.location.hash = accepted.current;
+        return;
+      }
+      accepted.current = next;
+      setHash(next);
+    };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
@@ -424,6 +422,15 @@ function ProjectView({ id }: { id: string }) {
     );
   }, [id]);
 
+  if (state.status === "ready") {
+    return (
+      <Editor
+        key={id}
+        initial={state.project}
+        Inspector={MetadataPanel}
+      />
+    );
+  }
   return (
     <div className="shell">
       <header className="shell__bar">
@@ -445,33 +452,8 @@ function ProjectView({ id }: { id: string }) {
             </a>
           </div>
         )}
-        {state.status === "ready" && <ProjectDetails project={state.project} />}
       </main>
     </div>
-  );
-}
-
-function ProjectDetails({ project: initial }: { project: ProjectDetail }) {
-  const [project, setProject] = useState(initial);
-  const variant = project.variants[0];
-  const glyphs = variant?.glyphs ?? [];
-  return (
-    <>
-      <div className="home__head">
-        <h1 className="home__title">{project.name}</h1>
-        <a className="btn" href="#/">
-          Back to projects
-        </a>
-      </div>
-      <MetadataPanel project={project} onChange={setProject} />
-      <ul className="glyphs" aria-label="Glyphs">
-        {glyphs.map((g) => (
-          <li key={g.name} className="glyphs__item" title={g.name}>
-            {g.unicode !== null ? String.fromCodePoint(g.unicode) : g.name}
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }
 

@@ -20,7 +20,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const defaultStaticDir = path.resolve(here, "../../dist");
 
 export async function buildApp(options: AppOptions = {}) {
-  const app = Fastify({ logger: false });
+  // Full projects (all glyph outlines) are PUT as one JSON document.
+  const app = Fastify({ logger: false, bodyLimit: 100 * 1024 * 1024 });
   const staticDir = options.staticDir ?? defaultStaticDir;
   const store = options.store ?? new ProjectStore(options.dbPath);
   app.addHook("onClose", async () => store.close());

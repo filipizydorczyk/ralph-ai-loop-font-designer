@@ -37,6 +37,12 @@ export interface ProjectDetail extends ProjectSummary {
 
 export const getProject = (id: string) => request<ProjectDetail>(`/api/projects/${id}`);
 
+export const saveProject = (project: ProjectDetail) =>
+  request<ProjectDetail>(`/api/projects/${project.id}`, {
+    method: "PUT",
+    body: JSON.stringify(project),
+  });
+
 export const updateMetadata = (
   id: string,
   revision: number,
