@@ -24,6 +24,18 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
+export interface ProjectDetail extends ProjectSummary {
+  license: { name: string; url?: string; text?: string };
+  variants: {
+    style: string;
+    familyName: string;
+    styleName: string;
+    glyphs: { unicode: number | null; name: string; advanceWidth: number }[];
+  }[];
+}
+
+export const getProject = (id: string) => request<ProjectDetail>(`/api/projects/${id}`);
+
 export const listProjects = () => request<ProjectSummary[]>("/api/projects");
 
 export const createStarterProject = (name: string) =>

@@ -3,7 +3,9 @@ import {
   createStarterProject,
   deleteProject,
   duplicateProject,
+  getProject,
   listProjects,
+  type ProjectDetail,
   renameProject,
   type ProjectSummary,
 } from "./api";
@@ -148,7 +150,9 @@ function ProjectRow({
             }}
           />
         ) : (
-          <span className="row__title">{project.name}</span>
+          <a className="row__title" href={`#/project/${project.id}`}>
+            {project.name}
+          </a>
         )}
       </div>
       <span className="row__meta">{project.source.name}</span>
@@ -177,7 +181,114 @@ function ProjectRow({
   );
 }
 
+function useHashRoute() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return hash;
+}
+
+function ProjectView({ id }: { id: string }) {
+  const [state, setState] = useState<
+    { status: "loading" } | { status: "error"; message: string } | { status: "ready"; project: ProjectDetail }
+  >({ status: "loading" });
+
+  useEffect(() => {
+    getProject(id).then(
+      (project) => setState({ status: "ready", project }),
+      (err: Error) => setState({ status: "error", message: err.message }),
+    );
+  }, [id]);
+
+  return (
+    <div className="shell">
+      <header className="shell__bar">
+        <a className="shell__brand" href="#/">
+          Font Designer
+        </a>
+      </header>
+      <main className="home">
+        {state.status === "loading" && (
+          <p className="state" role="status">
+            Loading project…
+          </p>
+        )}
+        {state.status === "error" && (
+          <div className="state" role="alert">
+            <p>Could not open the project. {state.message}</p>
+            <a className="btn" href="#/">
+              Back to projects
+            </a>
+          </div>
+        )}
+        {state.status === "ready" && <ProjectDetails project={state.project} />}
+      </main>
+    </div>
+  );
+}
+
+function ProjectDetails({ project }: { project: ProjectDetail }) {
+  const variant = project.variants[0];
+  const glyphs = variant?.glyphs ?? [];
+  return (
+    <>
+      <div className="home__head">
+        <h1 className="home__title">{project.name}</h1>
+        <a className="btn" href="#/">
+          Back to projects
+        </a>
+      </div>
+      <section aria-labelledby="info-title" className="info">
+        <h2 id="info-title" className="info__title">
+          Project info
+        </h2>
+        <dl className="info__list">
+          <dt>Source</dt>
+          <dd>
+            {project.source.name}
+            {project.source.url && (
+              <>
+                {" "}
+                (<a href={project.source.url}>link</a>)
+              </>
+            )}
+          </dd>
+          <dt>License</dt>
+          <dd>
+            {project.license.name}
+            {project.license.url && (
+              <>
+                {" "}
+                (<a href={project.license.url}>link</a>)
+              </>
+            )}
+          </dd>
+          <dt>Glyphs</dt>
+          <dd>{glyphs.length} loaded</dd>
+        </dl>
+      </section>
+      <ul className="glyphs" aria-label="Glyphs">
+        {glyphs.map((g) => (
+          <li key={g.name} className="glyphs__item" title={g.name}>
+            {g.unicode !== null ? String.fromCodePoint(g.unicode) : g.name}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function App() {
+  const hash = useHashRoute();
+  const match = /^#\/project\/([\w-]+)$/.exec(hash);
+  if (match) return <ProjectView id={match[1]} />;
+  return <Home />;
+}
+
+function Home() {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -280,8 +391,13 @@ export default function App() {
         <NewProjectDialog
           onClose={() => setCreating(false)}
           onCreate={async (name) => {
-            await run(() => createStarterProject(name), `Created “${name}”.`);
-            setCreating(false);
+            try {
+              const created = await createStarterProject(name);
+              setCreating(false);
+              window.location.hash = `#/project/${created.id}`;
+            } catch (err) {
+              toast("error", (err as Error).message);
+            }
           }}
         />
       )}
