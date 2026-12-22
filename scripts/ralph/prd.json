@@ -1,4 +1,4 @@
-﻿{
+{
   "project": "FontDesigner",
   "branchName": "ralph/font-designer",
   "description": "Self-Hosted Font Designer - web app (React+Node+SQLite, Docker) for designing and exporting custom fonts. PRD: tasks/prd-font-designer.md. Read design/apple/DESIGN.md and design/figma/DESIGN.md and the anti-ai-slop skill before UI work.",
@@ -205,7 +205,7 @@
         "Typecheck passes"
       ],
       "priority": 13,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {

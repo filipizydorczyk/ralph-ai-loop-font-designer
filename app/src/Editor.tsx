@@ -5,6 +5,7 @@ import { xHeightOf } from "./canvasView";
 import { type ProjectDetail, saveProject } from "./api";
 import { clearDraft, type Draft, loadDraft, saveDraft } from "./drafts";
 import { setNavGuard, UNSAVED_PROMPT } from "./navGuard";
+import { canRedo, canUndo, emptyHistory, type History, push, redo, snapshotCommand, undo } from "./history";
 
 type SaveState = "saved" | "unsaved" | "saving" | "failed";
 
@@ -22,7 +23,16 @@ export function Editor({
   initial: ProjectDetail;
   Inspector: ComponentType<{ project: ProjectDetail; onChange: (p: ProjectDetail) => void }>;
 }) {
-  const [project, setProject] = useState(initial);
+  const [doc, setDoc] = useState<{ project: ProjectDetail; history: History<ProjectDetail> }>({
+    project: initial,
+    history: emptyHistory(),
+  });
+  const { project, history } = doc;
+  const setProject = useCallback(
+    (p: ProjectDetail | ((prev: ProjectDetail) => ProjectDetail)) =>
+      setDoc((d) => ({ ...d, project: typeof p === "function" ? p(d.project) : p })),
+    [],
+  );
   const [base, setBase] = useState(initial);
   const [state, setState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -44,11 +54,41 @@ export function Editor({
     };
   }, [initial.id]);
 
-  const edit = useCallback((next: ProjectDetail) => {
+  const edit = useCallback((next: ProjectDetail, label = "Edit") => {
     editCount.current++;
-    setProject(next);
+    setDoc((d) => ({
+      project: next,
+      history: push(d.history, snapshotCommand(label, d.project, next)),
+    }));
     setState("unsaved");
   }, []);
+
+  // Undo/redo restore content only; the revision always stays the latest server one.
+  const travel = useCallback((step: typeof undo) => {
+    editCount.current++;
+    setDoc((d) => {
+      const r = step(d.history, d.project);
+      return { history: r.history, project: { ...r.state, revision: d.project.revision } };
+    });
+    setState("unsaved");
+  }, []);
+  const doUndo = useCallback(() => travel(undo), [travel]);
+  const doRedo = useCallback(() => travel(redo), [travel]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) doUndo();
+      else if ((k === "z" && e.shiftKey) || k === "y") doRedo();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [doUndo, doRedo]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -134,6 +174,12 @@ export function Editor({
             ))}
           </select>
         </label>
+        <button type="button" className="btn" onClick={doUndo} disabled={!canUndo(history)} title="Undo (Ctrl+Z)">
+          Undo
+        </button>
+        <button type="button" className="btn" onClick={doRedo} disabled={!canRedo(history)} title="Redo (Ctrl+Shift+Z)">
+          Redo
+        </button>
         <span className={`save-state save-state--${state}`} role="status" aria-live="polite">
           {STATUS_TEXT[state]}
         </span>
