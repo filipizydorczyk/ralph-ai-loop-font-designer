@@ -3,6 +3,8 @@ import { GlyphCanvas } from "./GlyphCanvas";
 import { GlyphGrid, glyphLabel } from "./GlyphGrid";
 import { TransformPanel } from "./TransformPanel";
 import { SpacingPanel } from "./SpacingPanel";
+import { ShapePanel } from "./ShapePanel";
+import { applyShape, DEFAULT_SHAPE, type ShapeParams } from "./shape";
 import { DEFAULT_TRANSFORM, isIdentity, transformGlyph, type TransformParams } from "./transform";
 import type { Sel } from "./pointEdit";
 import type { Glyph } from "../shared/model.js";
@@ -166,6 +168,15 @@ export function Editor({
     () => (current && !isIdentity(params) ? transformGlyph(current, canvasSel, params) : null),
     [current, canvasSel, params],
   );
+  const [shapeParams, setShapeParams] = useState<ShapeParams>(DEFAULT_SHAPE);
+  const shapePreview = useMemo(
+    () => (current && shapeParams.active ? applyShape(current, canvasSel, shapeParams) : null),
+    [current, canvasSel, shapeParams],
+  );
+  const applyShaping = () => {
+    if (!shapePreview) return;
+    commitGlyph(shapePreview, "Outline shaping");
+  };
   const [spacingDraft, setSpacingDraft] = useState<Glyph | null>(null);
   const spacingWorking = spacingDraft && current && spacingDraft.name === current.name ? spacingDraft : null;
   const applySpacing = () => {
@@ -180,6 +191,7 @@ export function Editor({
   };
   function commitGlyph(g: Glyph, lbl: string) {
     setParams(DEFAULT_TRANSFORM);
+    setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
     edit(
       {
         ...project,
@@ -267,6 +279,7 @@ export function Editor({
                 setSelection(new Set(names));
                 setSelected(name);
                 setParams(DEFAULT_TRANSFORM);
+                setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
               }}
             />
           )}
@@ -275,7 +288,7 @@ export function Editor({
           {current ? (
             <>
               <GlyphCanvas
-                glyph={preview ?? spacingWorking ?? current}
+                glyph={preview ?? shapePreview ?? spacingWorking ?? current}
                 metrics={variant.metrics}
                 xHeight={xHeight}
                 onChange={commitGlyph}
@@ -301,6 +314,7 @@ export function Editor({
           {inspectorOpen && (
             <>
               <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
+              <ShapePanel params={shapeParams} onParams={setShapeParams} onApply={applyShaping} scopeLabel={scopeLabel} />
               {current && (
                 <SpacingPanel glyph={current} working={spacingWorking} onWorking={setSpacingDraft} onApply={applySpacing} />
               )}
