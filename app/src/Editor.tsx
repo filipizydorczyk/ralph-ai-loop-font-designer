@@ -1,4 +1,5 @@
-import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GlyphGrid, glyphLabel } from "./GlyphGrid";
 import { type ProjectDetail, saveProject } from "./api";
 import { clearDraft, type Draft, loadDraft, saveDraft } from "./drafts";
 import { setNavGuard, UNSAVED_PROMPT } from "./navGuard";
@@ -20,10 +21,12 @@ export function Editor({
   Inspector: ComponentType<{ project: ProjectDetail; onChange: (p: ProjectDetail) => void }>;
 }) {
   const [project, setProject] = useState(initial);
+  const [base, setBase] = useState(initial);
   const [state, setState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [variantIndex, setVariantIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedNames, setSelectedNames] = useState<string[]>([]);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [draft, setDraft] = useState<Draft | null>(null);
   const editCount = useRef(0);
@@ -78,6 +81,7 @@ export function Editor({
       (saved) => {
         if (editCount.current === startCount) {
           setProject(saved);
+          setBase(saved);
           setState("saved");
           void clearDraft(saved.id);
         } else {
@@ -96,10 +100,19 @@ export function Editor({
 
   const variants = project.variants;
   const variant = variants[variantIndex] ?? variants[0];
-  const glyphs = variant?.glyphs ?? [];
+  const glyphs = useMemo(() => variant?.glyphs ?? [], [variant]);
   const current = glyphs.find((g) => g.name === selected) ?? glyphs[0];
-  const label = (g: { unicode: number | null; name: string }) =>
-    g.unicode !== null ? String.fromCodePoint(g.unicode) : g.name;
+  const baseline = useMemo(
+    () => new Map((base.variants[variantIndex]?.glyphs ?? []).map((g) => [g.name, g])),
+    [base, variantIndex],
+  );
+  const selection = useMemo(() => {
+    const s = new Set(selectedNames.filter((n) => glyphs.some((g) => g.name === n)));
+    if (s.size === 0 && current) s.add(current.name);
+    return s;
+  }, [selectedNames, glyphs, current]);
+  const setSelection = (s: Set<string>) => setSelectedNames([...s]);
+  const label = glyphLabel;
 
   return (
     <div className="editor">
@@ -159,21 +172,19 @@ export function Editor({
       )}
       <div className={`editor__body${inspectorOpen ? "" : " editor__body--collapsed"}`}>
         <aside className="editor__glyphs" aria-label="Glyph grid">
-          <ul className="glyphs">
-            {glyphs.map((g) => (
-              <li key={g.name}>
-                <button
-                  type="button"
-                  className="glyphs__item"
-                  title={g.name}
-                  aria-pressed={current?.name === g.name}
-                  onClick={() => setSelected(g.name)}
-                >
-                  {label(g)}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {variant && (
+            <GlyphGrid
+              glyphs={glyphs}
+              metrics={variant.metrics}
+              baseline={baseline}
+              selection={selection}
+              active={current?.name ?? null}
+              onSelect={(names, name) => {
+                setSelection(new Set(names));
+                setSelected(name);
+              }}
+            />
+          )}
         </aside>
         <main className="editor__canvas" aria-label="Glyph canvas">
           {current ? (

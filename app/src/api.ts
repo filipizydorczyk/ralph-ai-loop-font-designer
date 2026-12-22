@@ -1,3 +1,5 @@
+import type { Glyph, Metrics } from "../shared/model.js";
+
 export interface ProjectSummary {
   id: string;
   name: string;
@@ -31,7 +33,8 @@ export interface ProjectDetail extends ProjectSummary {
     style: string;
     familyName: string;
     styleName: string;
-    glyphs: { unicode: number | null; name: string; advanceWidth: number }[];
+    metrics: Metrics;
+    glyphs: Glyph[];
   }[];
 }
 

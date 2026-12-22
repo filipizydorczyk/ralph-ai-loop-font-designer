@@ -367,6 +367,18 @@ a.row__title:hover {
 .editor__inspector { border-left: var(--hairline-width) solid var(--hairline); }
 .editor__glyphs .glyphs { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: var(--space-1); }
 .editor__glyphs .glyphs__item { width: 100%; font-size: var(--fs-body); color: var(--ink); background: transparent; cursor: pointer; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.glyph-search input { width: 100%; height: var(--control-h); padding: 0 var(--space-2); font: inherit; color: var(--ink); background: var(--canvas); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); }
+.glyph-count { margin: var(--space-2) 0; color: var(--ink-muted); font-size: var(--fs-caption); }
+.glyph-grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+.glyph-cell { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: var(--space-1); color: var(--ink); background: var(--canvas); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); cursor: pointer; font: inherit; }
+.glyph-cell svg { width: 100%; height: 40px; }
+.glyph-cell__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-caption); }
+.glyph-cell:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 1px; }
+.glyph-cell.is-selected { border: 2px solid var(--accent); background: var(--canvas-alt); font-weight: var(--fw-strong); }
+.glyph-cell.is-selected .glyph-cell__label { text-decoration: underline; }
+.glyph-cell.is-missing { border-style: dashed; color: var(--ink-muted); }
+.glyph-cell__dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 .glyphs__item[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .editor__canvas { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: var(--space-5); background: var(--surface); }
 .editor__preview { font-family: var(--font-mono); font-size: min(40vh, 22rem); line-height: 1; }

@@ -75,3 +75,7 @@ Started: 12/22/2026 10:04:30
   - react-hooks/refs lint forbids passing ref-using callbacks via render functions; pass components instead.
   - In PowerShell 5.1 never rewrite source files with Get-Content/Set-Content (mojibake); use edit tool or [IO.File] with explicit UTF8.
 ---
+## 2026-12-22 - US-011
+- Added src/GlyphGrid.tsx (SVG specimen cells, search by char/U+XXXX/name, selected = thick border + underline, edited = dot vs last-saved baseline, missing = dashed, click/Shift/Ctrl multi-select, roving-tabindex arrow/Home/End/Space/Enter). Editor keeps selectedNames (multi-selection) plus selected (active glyph). api.ts ProjectDetail variants now use shared Glyph/Metrics types. Unit tests in GlyphGrid.test.ts. Verified with Playwright.
+- **Learnings:** glyphPath() in GlyphGrid.tsx converts a Glyph to an SVG path (y-flip via scale(1,-1)); reuse for US-012 canvas. 'Missing' = no contours and not whitespace.
+---
