@@ -10,6 +10,8 @@ This whole app was written autonomously by an AI loop, [Ralph](https://github.co
 | **Multi-glyph editing** | **Export and website guide** |
 | ![Multi-select editing](app/docs/screenshots/multi-select.png) | ![Export guide](app/docs/screenshots/export.png) |
 
+Design inputs: the visual direction comes from the design-system guidelines in [`design/`](design/) (Apple as the base, Figma for the compact tool panels), taken from [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) (MIT). The UI was also steered by the `anti-ai-slop` skill in [`.github/skills/anti-ai-slop`](.github/skills/anti-ai-slop/SKILL.md), a third-party skill I added to the repo to avoid generic AI-looking interfaces.
+
 Run without Docker (from `app/`): `npm ci; npm run build; $env:FONT_DESIGNER_DB="$PWD\data\projects.db"; npm start`, then open http://localhost:3001.
 
 ---
