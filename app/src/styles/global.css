@@ -380,7 +380,26 @@ a.row__title:hover {
 .glyph-cell.is-missing { border-style: dashed; color: var(--ink-muted); }
 .glyph-cell__dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 .glyphs__item[aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-.editor__canvas { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: var(--space-5); background: var(--surface); }
+.editor__canvas { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; min-width: 0; min-height: 0; padding: var(--space-3); background: var(--surface); }
+.gcanvas { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.gcanvas__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-bottom: var(--space-2); font-size: var(--fs-caption); }
+.gcanvas__zoom { min-width: 3.5em; text-align: center; font-family: var(--font-mono); }
+.gcanvas__toggle { display: inline-flex; align-items: center; gap: var(--space-1); }
+.gcanvas__readout { margin-left: auto; font-family: var(--font-mono); color: var(--ink-muted); white-space: pre; }
+.gcanvas__host { position: relative; flex: 1; min-height: 240px; overflow: hidden; background: var(--canvas); border: var(--hairline-width) solid var(--hairline); border-radius: var(--radius-sm); cursor: crosshair; touch-action: none; }
+.gcanvas__host--panning { cursor: grabbing; }
+.gcanvas__host:focus-visible { outline: 2px solid var(--accent-focus); outline-offset: 2px; }
+.gcanvas__svg { display: block; position: absolute; inset: 0; }
+.gcanvas__grid { stroke: var(--divider-soft); stroke-width: 1; }
+.gcanvas__grid--major { stroke: var(--hairline); }
+.gcanvas__guide line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.6; }
+.gcanvas__guide--base line { stroke-dasharray: none; opacity: 0.9; }
+.gcanvas__guide text, .gcanvas__metric text { fill: var(--ink-muted); font: 11px var(--font-mono); }
+.gcanvas__metric line { stroke: var(--success); stroke-width: 1; }
+.gcanvas__fill { fill: var(--ink); fill-opacity: 0.14; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.gcanvas__handle { stroke: var(--accent); stroke-width: 1; }
+.gcanvas__handle-dot { fill: var(--canvas); stroke: var(--accent); stroke-width: 1; }
+.gcanvas__point { fill: var(--canvas); stroke: var(--ink); stroke-width: 1.5; }
 .editor__preview { font-family: var(--font-mono); font-size: min(40vh, 22rem); line-height: 1; }
 .editor__caption { margin: var(--space-3) 0 0; color: var(--ink-muted); font-size: var(--fs-caption); }
 @media (max-width: 900px) {

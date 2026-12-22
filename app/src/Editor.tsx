@@ -1,5 +1,7 @@
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GlyphCanvas } from "./GlyphCanvas";
 import { GlyphGrid, glyphLabel } from "./GlyphGrid";
+import { xHeightOf } from "./canvasView";
 import { type ProjectDetail, saveProject } from "./api";
 import { clearDraft, type Draft, loadDraft, saveDraft } from "./drafts";
 import { setNavGuard, UNSAVED_PROMPT } from "./navGuard";
@@ -113,6 +115,7 @@ export function Editor({
   }, [selectedNames, glyphs, current]);
   const setSelection = (s: Set<string>) => setSelectedNames([...s]);
   const label = glyphLabel;
+  const xHeight = useMemo(() => (variant ? xHeightOf(glyphs, variant.metrics) : 0), [glyphs, variant]);
 
   return (
     <div className="editor">
@@ -189,11 +192,9 @@ export function Editor({
         <main className="editor__canvas" aria-label="Glyph canvas">
           {current ? (
             <>
-              <div className="editor__preview" aria-hidden="true">
-                {label(current)}
-              </div>
+              <GlyphCanvas glyph={current} metrics={variant.metrics} xHeight={xHeight} />
               <p className="editor__caption">
-                {current.name} · advance {current.advanceWidth}
+                {label(current)} · {current.name} · advance {current.advanceWidth}
               </p>
             </>
           ) : (
