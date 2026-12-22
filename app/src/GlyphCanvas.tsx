@@ -40,11 +40,13 @@ export function GlyphCanvas({
   metrics,
   xHeight,
   onChange,
+  onSelectionChange,
 }: {
   glyph: Glyph;
   metrics: Metrics;
   xHeight: number;
   onChange?: (glyph: Glyph, label: string) => void;
+  onSelectionChange?: (sel: Sel[]) => void;
 }) {
   const [live, setLive] = useState<{ key: string; glyph: Glyph } | null>(null);
   const [selState, setSelState] = useState<{ key: string; sel: Sel[] }>({ key: "", sel: [] });
@@ -60,6 +62,15 @@ export function GlyphCanvas({
     [selState, committed.name, glyph],
   );
   const selKeys = useMemo(() => new Set(sel.map(selKey)), [sel]);
+  const selSig = [...selKeys].join("|");
+  const reportSel = useRef(onSelectionChange);
+  useEffect(() => {
+    reportSel.current = onSelectionChange;
+  });
+  useEffect(() => {
+    reportSel.current?.(sel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selSig]);
   const setSel = (next: Sel[]) => setSelState({ key: committed.name, sel: next });
   const hostRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });

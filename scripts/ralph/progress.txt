@@ -95,3 +95,8 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright against built server (select, drag, nudge, marquee, smooth, delete, undo, add point).
 - **Learnings:** selection is {c,p,h?}[] stored per glyph name in GlyphCanvas; drag uses a live glyph and commits once on pointerup. Arrow keys pan only when nothing is selected. Playwright checks need ~1.5s settle after opening the editor (view refit) before reading point positions.
 ---
+## 2026-12-22 - US-015
+- Added src/transform.ts (pure transformGlyph/transformVec/pivotOf; scale -> skew -> rotate about bbox center of targets -> offset) + transform.test.ts, src/TransformPanel.tsx (controlled numeric inputs, uniform scale, Apply/Cancel/Reset). Editor holds transform params + canvas selection (GlyphCanvas new onSelectionChange prop) and passes the live preview glyph to the canvas; Apply commits one undo step "Transform".
+- Verified with Playwright (preview, cancel, apply, undo).
+- **Learnings:** new inspector tools should render inside Editor's inspector next to Inspector and drive the canvas via a preview glyph (`glyph={preview ?? current}`); selected point carries its handles, selected handle moves alone. New-project dialog name input has no type attr (use `dialog input[required]`).
+---

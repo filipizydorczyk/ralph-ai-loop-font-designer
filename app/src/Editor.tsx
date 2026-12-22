@@ -1,6 +1,10 @@
 import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GlyphCanvas } from "./GlyphCanvas";
 import { GlyphGrid, glyphLabel } from "./GlyphGrid";
+import { TransformPanel } from "./TransformPanel";
+import { DEFAULT_TRANSFORM, isIdentity, transformGlyph, type TransformParams } from "./transform";
+import type { Sel } from "./pointEdit";
+import type { Glyph } from "../shared/model.js";
 import { xHeightOf } from "./canvasView";
 import { type ProjectDetail, saveProject } from "./api";
 import { clearDraft, type Draft, loadDraft, saveDraft } from "./drafts";
@@ -155,6 +159,29 @@ export function Editor({
   }, [selectedNames, glyphs, current]);
   const setSelection = (s: Set<string>) => setSelectedNames([...s]);
   const label = glyphLabel;
+  const [params, setParams] = useState<TransformParams>(DEFAULT_TRANSFORM);
+  const [canvasSel, setCanvasSel] = useState<Sel[]>([]);
+  const preview = useMemo(
+    () => (current && !isIdentity(params) ? transformGlyph(current, canvasSel, params) : null),
+    [current, canvasSel, params],
+  );
+  const scopeLabel = canvasSel.length > 0 ? `${canvasSel.length} selected point${canvasSel.length === 1 ? "" : "s"}` : "the whole glyph";
+  const applyTransform = () => {
+    if (!preview) return;
+    commitGlyph(preview, "Transform");
+  };
+  function commitGlyph(g: Glyph, lbl: string) {
+    setParams(DEFAULT_TRANSFORM);
+    edit(
+      {
+        ...project,
+        variants: project.variants.map((v, vi) =>
+          vi === variantIndex ? { ...v, glyphs: v.glyphs.map((x) => (x.name === g.name ? g : x)) } : v,
+        ),
+      },
+      lbl,
+    );
+  }
   const xHeight = useMemo(() => (variant ? xHeightOf(glyphs, variant.metrics) : 0), [glyphs, variant]);
 
   return (
@@ -231,6 +258,7 @@ export function Editor({
               onSelect={(names, name) => {
                 setSelection(new Set(names));
                 setSelected(name);
+                setParams(DEFAULT_TRANSFORM);
               }}
             />
           )}
@@ -239,20 +267,11 @@ export function Editor({
           {current ? (
             <>
               <GlyphCanvas
-                glyph={current}
+                glyph={preview ?? current}
                 metrics={variant.metrics}
                 xHeight={xHeight}
-                onChange={(g, lbl) =>
-                  edit(
-                    {
-                      ...project,
-                      variants: project.variants.map((v, vi) =>
-                        vi === variantIndex ? { ...v, glyphs: v.glyphs.map((x) => (x.name === g.name ? g : x)) } : v,
-                      ),
-                    },
-                    lbl,
-                  )
-                }
+                onChange={commitGlyph}
+                onSelectionChange={setCanvasSel}
               />
               <p className="editor__caption">
                 {label(current)} · {current.name} · advance {current.advanceWidth}
@@ -271,7 +290,12 @@ export function Editor({
           >
             {inspectorOpen ? "Collapse inspector ›" : "‹ Inspector"}
           </button>
-          {inspectorOpen && <Inspector project={project} onChange={edit} />}
+          {inspectorOpen && (
+            <>
+              <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
+              <Inspector project={project} onChange={edit} />
+            </>
+          )}
         </aside>
       </div>
     </div>

@@ -413,3 +413,13 @@ a.row__title:hover {
   .editor__canvas { min-height: 50vh; }
   .editor__inspector { border-left: 0; border-top: var(--hairline-width) solid var(--hairline); }
 }
+
+.transform { display: grid; gap: var(--space-2, 8px); padding-bottom: 16px; border-bottom: 1px solid var(--border, currentColor); margin-bottom: 16px; }
+.transform__title { font-size: 1rem; margin: 0; }
+.transform__scope { margin: 0; font-size: 0.8125rem; opacity: 0.75; }
+.transform__fields { display: grid; gap: 6px; }
+.transform__field { display: grid; grid-template-columns: 5.5rem 1fr 3rem; align-items: center; gap: 6px; font-size: 0.875rem; }
+.transform__field input { width: 100%; min-width: 0; }
+.transform__unit { font-size: 0.75rem; opacity: 0.7; }
+.transform__uniform { font-size: 0.875rem; display: flex; gap: 6px; align-items: center; }
+.transform__actions { display: flex; gap: 6px; flex-wrap: wrap; }
