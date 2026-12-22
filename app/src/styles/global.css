@@ -326,3 +326,26 @@ a.row__title:hover {
 .gf__item { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 6px 10px; cursor: pointer; align-items: baseline; }
 .gf__item small { grid-column: 2; opacity: 0.7; }
 .gf__preview { font-size: 1.25rem; }
+
+.info__form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+.info__form textarea {
+  width: 100%;
+  padding: var(--space-3);
+  font: var(--font-mono, monospace);
+  color: var(--ink);
+  background: var(--canvas);
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.info__text {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: var(--fs-caption);
+}

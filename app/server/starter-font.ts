@@ -29,6 +29,12 @@ async function readAsset(name: string): Promise<Buffer> {
   throw new Error(`Bundled asset not found: ${name}`);
 }
 
+export const STARTER_COPYRIGHT = 'Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"';
+
+export async function loadStarterLicenseText(): Promise<string> {
+  return (await readAsset("OFL.txt")).toString("utf8");
+}
+
 export async function loadStarterVariant(): Promise<Variant> {
   const file = await readAsset(STARTER_FONT_FILE);
   const buffer = file.buffer.slice(

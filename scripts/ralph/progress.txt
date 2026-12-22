@@ -59,3 +59,9 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright against built server (real network): search, select, create -> project with 228 glyphs.
 - **Learnings:** keyless list comes from https://fonts.google.com/metadata/fonts (")]}'" prefix optional; fields `designers[]`, no license field -> generic license text); TTF url from fonts.googleapis.com/css?family=X with non-browser UA. Project source kind must be "google-fonts". Tests inject fetchImpl + cacheDir, never hit network.
 ---
+
+## 2026-12-22 - US-009
+- Project now has copyright (shared/model.ts, stored in data JSON); starter project stores copyright + OFL text/url. PATCH /api/projects/:id with copyright/license (and revision) updates metadata via store.updateMetadata. ProjectView shows MetadataPanel (source kind/name, copyright, license, text, edit form); empty license name shows 'License unknown - check before redistributing'.
+- Verified in browser with Playwright (edit copyright, clear license name).
+- **Learnings:** PATCH body with copyright or license = metadata update, otherwise rename. Edit tool handles CRLF files; PowerShell string .Replace with LF multi-line text silently fails on CRLF files.
+---

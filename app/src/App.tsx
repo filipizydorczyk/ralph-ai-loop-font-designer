@@ -11,7 +11,132 @@ import {
   type ProjectDetail,
   renameProject,
   type ProjectSummary,
+  updateMetadata,
 } from "./api";
+
+const UNKNOWN_LICENSE = "License unknown - check before redistributing";
+
+function MetadataPanel({
+  project,
+  onChange,
+}: {
+  project: ProjectDetail;
+  onChange: (p: ProjectDetail) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [copyright, setCopyright] = useState("");
+  const [licName, setLicName] = useState("");
+  const [licUrl, setLicUrl] = useState("");
+  const [licText, setLicText] = useState("");
+  const { source, license } = project;
+  const sourceLabel = { bundled: "Bundled starter font", "google-fonts": "Google Fonts", upload: "Uploaded file" }[
+    source.kind as "bundled" | "google-fonts" | "upload"
+  ];
+
+  function startEdit() {
+    setCopyright(project.copyright ?? "");
+    setLicName(license.name);
+    setLicUrl(license.url ?? "");
+    setLicText(license.text ?? "");
+    setError(null);
+    setEditing(true);
+  }
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    updateMetadata(project.id, project.revision, {
+      copyright,
+      license: { name: licName, url: licUrl, text: licText },
+    }).then(
+      (updated) => {
+        setSaving(false);
+        setEditing(false);
+        onChange({ ...project, ...updated });
+      },
+      (err: Error) => {
+        setSaving(false);
+        setError(err.message);
+      },
+    );
+  }
+
+  return (
+    <section aria-labelledby="info-title" className="info">
+      <h2 id="info-title" className="info__title">
+        Project info
+      </h2>
+      {editing ? (
+        <form onSubmit={save} className="info__form">
+          <label className="field">
+            <span>Copyright</span>
+            <input type="text" value={copyright} maxLength={1000} onChange={(e) => setCopyright(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>License name</span>
+            <input type="text" value={licName} maxLength={200} onChange={(e) => setLicName(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>License URL</span>
+            <input type="text" value={licUrl} maxLength={500} onChange={(e) => setLicUrl(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>License text</span>
+            <textarea value={licText} rows={5} maxLength={50000} onChange={(e) => setLicText(e.target.value)} />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <div className="row__actions">
+            <button type="submit" className="btn btn--primary" disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </button>
+            <button type="button" className="btn" onClick={() => setEditing(false)} disabled={saving}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <dl className="info__list">
+            <dt>Source</dt>
+            <dd>
+              {sourceLabel}: {source.name}
+              {source.url && (
+                <>
+                  {" "}
+                  (<a href={source.url}>link</a>)
+                </>
+              )}
+            </dd>
+            <dt>Copyright</dt>
+            <dd>{project.copyright || "Not set"}</dd>
+            <dt>License</dt>
+            <dd>
+              {license.name.trim() ? license.name : <strong>{UNKNOWN_LICENSE}</strong>}
+              {license.url && (
+                <>
+                  {" "}
+                  (<a href={license.url}>link</a>)
+                </>
+              )}
+              {license.text && (
+                <details>
+                  <summary>License text</summary>
+                  <pre className="info__text">{license.text}</pre>
+                </details>
+              )}
+            </dd>
+          </dl>
+          <button type="button" className="btn" onClick={startEdit}>
+            Edit copyright and license
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
 
 interface Toast {
   id: number;
@@ -326,7 +451,8 @@ function ProjectView({ id }: { id: string }) {
   );
 }
 
-function ProjectDetails({ project }: { project: ProjectDetail }) {
+function ProjectDetails({ project: initial }: { project: ProjectDetail }) {
+  const [project, setProject] = useState(initial);
   const variant = project.variants[0];
   const glyphs = variant?.glyphs ?? [];
   return (
@@ -337,35 +463,7 @@ function ProjectDetails({ project }: { project: ProjectDetail }) {
           Back to projects
         </a>
       </div>
-      <section aria-labelledby="info-title" className="info">
-        <h2 id="info-title" className="info__title">
-          Project info
-        </h2>
-        <dl className="info__list">
-          <dt>Source</dt>
-          <dd>
-            {project.source.name}
-            {project.source.url && (
-              <>
-                {" "}
-                (<a href={project.source.url}>link</a>)
-              </>
-            )}
-          </dd>
-          <dt>License</dt>
-          <dd>
-            {project.license.name}
-            {project.license.url && (
-              <>
-                {" "}
-                (<a href={project.license.url}>link</a>)
-              </>
-            )}
-          </dd>
-          <dt>Glyphs</dt>
-          <dd>{glyphs.length} loaded</dd>
-        </dl>
-      </section>
+      <MetadataPanel project={project} onChange={setProject} />
       <ul className="glyphs" aria-label="Glyphs">
         {glyphs.map((g) => (
           <li key={g.name} className="glyphs__item" title={g.name}>

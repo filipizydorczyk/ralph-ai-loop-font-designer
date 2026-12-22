@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+﻿import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -22,6 +22,22 @@ export interface ProjectInput {
   source: SourceMetadata;
   license: LicenseMetadata;
   variants: Variant[];
+  copyright?: string;
+}
+
+export interface MetadataInput {
+  name?: string;
+  copyright: string;
+  license: LicenseMetadata;
+}
+
+function packData(input: ProjectInput): string {
+  return JSON.stringify({
+    source: input.source,
+    license: input.license,
+    copyright: input.copyright,
+    variants: input.variants,
+  });
 }
 
 export class StaleRevisionError extends Error {
@@ -99,6 +115,7 @@ export class ProjectStore {
       updatedAt: row.updated_at,
       source: data.source,
       license: data.license,
+      copyright: data.copyright ?? "",
       variants: data.variants,
     };
   }
@@ -112,7 +129,7 @@ export class ProjectStore {
   private insert(name: string, input: ProjectInput): ProjectRecord {
     const now = new Date().toISOString();
     const id = randomUUID();
-    const data = JSON.stringify({ source: input.source, license: input.license, variants: input.variants });
+    const data = packData(input);
     this.db
       .prepare("INSERT INTO projects (id, name, revision, created_at, updated_at, data) VALUES (?, ?, 1, ?, ?, ?)")
       .run(id, name, now, now, data);
@@ -146,7 +163,7 @@ export class ProjectStore {
     return this.transaction(() => {
       const row = this.getRow(id);
       if (row.revision !== revision) throw new StaleRevisionError(row.revision, revision);
-      const data = JSON.stringify({ source: input.source, license: input.license, variants: input.variants });
+      const data = packData(input);
       this.db
         .prepare("UPDATE projects SET name = ?, data = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
         .run(input.name, data, new Date().toISOString(), id);
@@ -161,6 +178,20 @@ export class ProjectStore {
       this.db
         .prepare("UPDATE projects SET name = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
         .run(name, new Date().toISOString(), id);
+      return this.toRecord(this.getRow(id));
+    });
+  }
+
+  /** Updates name (optional), copyright and license; bumps the revision. */
+  updateMetadata(id: string, revision: number, input: MetadataInput): ProjectRecord {
+    return this.transaction(() => {
+      const row = this.getRow(id);
+      if (row.revision !== revision) throw new StaleRevisionError(row.revision, revision);
+      const current = this.toRecord(row);
+      const data = packData({ ...current, copyright: input.copyright, license: input.license });
+      this.db
+        .prepare("UPDATE projects SET name = ?, data = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+        .run(input.name ?? row.name, data, new Date().toISOString(), id);
       return this.toRecord(this.getRow(id));
     });
   }

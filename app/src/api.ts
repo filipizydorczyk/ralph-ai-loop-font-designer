@@ -26,6 +26,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 export interface ProjectDetail extends ProjectSummary {
   license: { name: string; url?: string; text?: string };
+  copyright?: string;
   variants: {
     style: string;
     familyName: string;
@@ -35,6 +36,16 @@ export interface ProjectDetail extends ProjectSummary {
 }
 
 export const getProject = (id: string) => request<ProjectDetail>(`/api/projects/${id}`);
+
+export const updateMetadata = (
+  id: string,
+  revision: number,
+  meta: { copyright: string; license: { name: string; url?: string; text?: string } },
+) =>
+  request<ProjectDetail>(`/api/projects/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ revision, ...meta }),
+  });
 
 export const listProjects = () => request<ProjectSummary[]>("/api/projects");
 

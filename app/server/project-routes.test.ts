@@ -97,6 +97,27 @@ describe("project API", () => {
     expect((await app.inject({ method: "GET", url: "/api/projects" })).json()).toHaveLength(1);
   });
 
+  it("stores starter license info and updates copyright/license metadata", async () => {
+    const { app } = await setup();
+    const p = (await app.inject({ method: "POST", url: "/api/projects/from-starter", payload: {} })).json();
+    expect(p.copyright).toContain("IBM");
+    expect(p.license.text).toContain("SIL OPEN FONT LICENSE");
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/api/projects/${p.id}`,
+      payload: { revision: 1, copyright: "(c) Me", license: { name: "", url: "https://example.com/l" } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ revision: 2, copyright: "(c) Me", license: { name: "" } });
+    expect(res.json().variants).toHaveLength(1);
+    const bad = await app.inject({
+      method: "PATCH",
+      url: `/api/projects/${p.id}`,
+      payload: { revision: 2, license: { name: "x", url: "javascript:alert(1)" } },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
   it("leaves the previous version intact when a save fails mid-transaction", async () => {
     const { app, store } = await setup();
     const p = (await app.inject({ method: "POST", url: "/api/projects", payload: body() })).json();

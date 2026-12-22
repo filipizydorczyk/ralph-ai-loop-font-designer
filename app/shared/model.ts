@@ -66,6 +66,8 @@ export interface Project {
   updatedAt: string;
   source: SourceMetadata;
   license: LicenseMetadata;
+  /** User-editable copyright line; empty when unknown. */
+  copyright?: string;
   variants: Variant[];
 }
 
