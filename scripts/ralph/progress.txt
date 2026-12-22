@@ -8,8 +8,16 @@ Started: 12/22/2026 10:04:30
 - Design tokens only in `app/src/styles/tokens.css`; fonts self-hosted via @fontsource packages (bundled by Vite).
 - Server: `buildApp({staticDir})` in `server/app.ts`; test with `app.inject`. Prod serve: `npm run build; npm start` (port 3001, PORT env).
 
+- Shared client/server code lives in pp/shared/ (model.ts, opentype-convert.ts); import with .js suffix. Included in both tsconfigs and vitest.
+
 ## 2026-12-22 - US-001
 - Scaffolded app/ (Vite+React+TS, Fastify backend, /api/health, static serving + SPA fallback, tokens light/dark, Inter + JetBrains Mono self-hosted).
 - Checks: typecheck, lint, test, build pass; verified built server returns health and index. Browser (dev-browser) check not run; placeholder UI only.
 - **Learnings:** git branch was created from current HEAD (no main exists, only master). npm install of vitest@latest failed in this env; vitest 3.x works.
+---
+
+## 2026-12-22 - US-002
+- Added shared/model.ts (Project/Variant/Glyph/Contour/Point with absolute Bezier handles in/out, metrics, source/license, JSON serialize) and shared/opentype-convert.ts (fontToVariant, variantToFont) + round-trip tests.
+- Installed opentype.js 2.x + @types/opentype.js 1.x (types work).
+- **Learnings:** quadratics are elevated to cubics; closing duplicate point merged on import; .notdef is auto-added on export.
 ---
