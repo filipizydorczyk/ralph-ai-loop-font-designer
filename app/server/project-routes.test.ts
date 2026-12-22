@@ -19,6 +19,16 @@ async function setup() {
 }
 
 describe("project API", () => {
+  it("creates a project from the starter font", async () => {
+    const { app } = await setup();
+    const res = await app.inject({ method: "POST", url: "/api/projects/from-starter", payload: { name: "Starter" } });
+    expect(res.statusCode).toBe(201);
+    const project = res.json();
+    expect(project.name).toBe("Starter");
+    expect(project.source.kind).toBe("bundled");
+    expect(project.variants[0].glyphs.length).toBeGreaterThan(60);
+  });
+
   it("creates, lists and gets projects", async () => {
     const { app } = await setup();
     const created = await app.inject({ method: "POST", url: "/api/projects", payload: body() });

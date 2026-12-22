@@ -1,27 +1,319 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createStarterProject,
+  deleteProject,
+  duplicateProject,
+  listProjects,
+  renameProject,
+  type ProjectSummary,
+} from "./api";
+
+interface Toast {
+  id: number;
+  kind: "success" | "error";
+  text: string;
+}
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function Dialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby="dialog-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <h2 id="dialog-title" className="dialog__title">
+        {title}
+      </h2>
+      {children}
+    </dialog>
+  );
+}
+
+function NewProjectDialog({
+  onCreate,
+  onClose,
+}: {
+  onCreate: (name: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("My font");
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog title="New project" onClose={onClose}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!name.trim()) return;
+          setBusy(true);
+          await onCreate(name.trim());
+          setBusy(false);
+        }}
+      >
+        <label className="field">
+          <span>Project name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} autoFocus required maxLength={200} />
+        </label>
+        <fieldset className="field">
+          <legend>Start from</legend>
+          <label className="choice">
+            <input type="radio" name="source" defaultChecked />
+            <span>
+              Starter font
+              <small>IBM Plex Mono Regular, bundled. Works offline.</small>
+            </span>
+          </label>
+          <label className="choice choice--disabled">
+            <input type="radio" name="source" disabled />
+            <span>
+              Google Font
+              <small>
+                {navigator.onLine
+                  ? "Browsing arrives in a later update."
+                  : "Needs an internet connection."}
+              </small>
+            </span>
+          </label>
+        </fieldset>
+        <div className="dialog__actions">
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn btn--primary" disabled={busy || !name.trim()}>
+            {busy ? "Creating…" : "Create project"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function ProjectRow({
+  project,
+  onRename,
+  onDuplicate,
+  onDelete,
+}: {
+  project: ProjectSummary;
+  onRename: (p: ProjectSummary, name: string) => Promise<void>;
+  onDuplicate: (p: ProjectSummary) => void;
+  onDelete: (p: ProjectSummary) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(project.name);
+
+  async function commit() {
+    const next = draft.trim();
+    setEditing(false);
+    if (next && next !== project.name) await onRename(project, next);
+    else setDraft(project.name);
+  }
+
+  return (
+    <li className="row">
+      <div className="row__name">
+        {editing ? (
+          <input
+            className="row__input"
+            aria-label={`New name for ${project.name}`}
+            value={draft}
+            autoFocus
+            maxLength={200}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void commit();
+              if (e.key === "Escape") {
+                setEditing(false);
+                setDraft(project.name);
+              }
+            }}
+          />
+        ) : (
+          <span className="row__title">{project.name}</span>
+        )}
+      </div>
+      <span className="row__meta">{project.source.name}</span>
+      <time className="row__meta" dateTime={project.updatedAt}>
+        {dateFormat.format(new Date(project.updatedAt))}
+      </time>
+      <div className="row__actions">
+        <button
+          className="link"
+          onClick={() => {
+            setDraft(project.name);
+            setEditing(true);
+          }}
+          aria-label={`Rename ${project.name}`}
+        >
+          Rename
+        </button>
+        <button className="link" onClick={() => onDuplicate(project)} aria-label={`Duplicate ${project.name}`}>
+          Duplicate
+        </button>
+        <button className="link link--danger" onClick={() => onDelete(project)} aria-label={`Delete ${project.name}`}>
+          Delete
+        </button>
+      </div>
+    </li>
+  );
+}
 
 export default function App() {
-  const [health, setHealth] = useState("checking");
+  const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<ProjectSummary | null>(null);
+  const toastId = useRef(0);
+
+  const toast = useCallback((kind: Toast["kind"], text: string) => {
+    const id = ++toastId.current;
+    setToasts((t) => [...t, { id, kind, text }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      setProjects(await listProjects());
+      setLoadError(null);
+    } catch (err) {
+      setLoadError((err as Error).message);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json())
-      .then((d: { status: string }) => setHealth(d.status))
-      .catch(() => setHealth("offline"));
+    listProjects().then(
+      (list) => setProjects(list),
+      (err: Error) => setLoadError(err.message),
+    );
   }, []);
+
+  async function run(action: () => Promise<unknown>, success: string) {
+    try {
+      await action();
+      toast("success", success);
+    } catch (err) {
+      toast("error", (err as Error).message);
+    }
+    await load();
+  }
 
   return (
     <div className="shell">
       <header className="shell__bar">
         <span className="shell__brand">Font Designer</span>
-        <span className="shell__status">server: {health}</span>
       </header>
-      <main className="shell__stage">
-        <div>
-          <p className="specimen" aria-hidden="true">Ag</p>
-          <p className="specimen__caption">Projects will appear here.</p>
+      <main className="home">
+        <div className="home__head">
+          <h1 className="home__title">Projects</h1>
+          <button className="btn btn--primary" onClick={() => setCreating(true)}>
+            New project
+          </button>
         </div>
+
+        {loadError ? (
+          <div className="state" role="alert">
+            <p>Could not load projects. {loadError}</p>
+            <button className="btn" onClick={() => void load()}>
+              Try again
+            </button>
+          </div>
+        ) : projects === null ? (
+          <p className="state" role="status">
+            Loading projects…
+          </p>
+        ) : projects.length === 0 ? (
+          <div className="state">
+            <p className="state__lead">No projects yet.</p>
+            <p>Start from the bundled starter font to shape your own typeface.</p>
+            <button className="btn btn--primary" onClick={() => setCreating(true)}>
+              New project
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="row row--head" aria-hidden="true">
+              <span>Name</span>
+              <span>Source font</span>
+              <span>Last modified</span>
+              <span />
+            </div>
+            <ul className="list">
+              {projects.map((p) => (
+                <ProjectRow
+                  key={p.id}
+                  project={p}
+                  onRename={(proj, name) =>
+                    run(() => renameProject(proj.id, proj.revision, name), `Renamed to “${name}”.`)
+                  }
+                  onDuplicate={(proj) =>
+                    run(() => duplicateProject(proj.id), `Duplicated “${proj.name}”.`)
+                  }
+                  onDelete={setDeleting}
+                />
+              ))}
+            </ul>
+          </>
+        )}
       </main>
+
+      {creating && (
+        <NewProjectDialog
+          onClose={() => setCreating(false)}
+          onCreate={async (name) => {
+            await run(() => createStarterProject(name), `Created “${name}”.`);
+            setCreating(false);
+          }}
+        />
+      )}
+
+      {deleting && (
+        <Dialog title={`Delete “${deleting.name}”?`} onClose={() => setDeleting(null)}>
+          <p>This permanently removes the project “{deleting.name}” and all its glyph edits.</p>
+          <div className="dialog__actions">
+            <button className="btn" onClick={() => setDeleting(null)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn--danger"
+              onClick={async () => {
+                const target = deleting;
+                setDeleting(null);
+                await run(() => deleteProject(target.id), `Deleted “${target.name}”.`);
+              }}
+            >
+              Delete project
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      <div className="toasts" role="status" aria-live="polite">
+        {toasts.map((t) => (
+          <div key={t.id} className={`toast toast--${t.kind}`} role={t.kind === "error" ? "alert" : undefined}>
+            {t.text}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

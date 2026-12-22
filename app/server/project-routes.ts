@@ -5,6 +5,7 @@ import {
   type ProjectInput,
   type ProjectStore,
 } from "./project-store.js";
+import { loadStarterVariant, STARTER_FONT_INFO } from "./starter-font.js";
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -58,6 +59,23 @@ export function registerProjectRoutes(app: FastifyInstance, store: ProjectStore)
     if (typeof input === "string") return reply.code(400).send({ error: input });
     try {
       return reply.code(201).send(store.create(input));
+    } catch (err) {
+      return handleError(err, reply);
+    }
+  });
+
+  app.post("/api/projects/from-starter", async (req, reply) => {
+    const name = (isObject(req.body) ? parseName(req.body.name) : null) ?? "Untitled project";
+    try {
+      const variant = await loadStarterVariant();
+      return reply.code(201).send(
+        store.create({
+          name,
+          source: { kind: "bundled", name: STARTER_FONT_INFO.name, url: STARTER_FONT_INFO.source },
+          license: { name: STARTER_FONT_INFO.license },
+          variants: [variant],
+        }),
+      );
     } catch (err) {
       return handleError(err, reply);
     }

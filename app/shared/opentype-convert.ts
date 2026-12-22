@@ -1,4 +1,4 @@
-import { Font, Glyph as OtGlyph, Path } from "opentype.js";
+import { Font, Glyph as OtGlyph, Path } from "./opentype.js";
 import type {
   Contour,
   Glyph,

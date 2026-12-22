@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { parse } from "opentype.js";
+import { parse } from "../shared/opentype.js";
 import type { Variant } from "../shared/model.js";
 import { fontToVariant } from "../shared/opentype-convert.js";
 

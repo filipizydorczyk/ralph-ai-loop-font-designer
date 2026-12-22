@@ -32,3 +32,12 @@ Started: 12/22/2026 10:04:30
 - **Learnings:** uses built-in node:sqlite (Node 22+, no dependency; prints ExperimentalWarning). Tests must pass dbPath ":memory:" to buildApp or it touches /data. Save/rename require `revision` in body; rename also bumps revision.
 ---
 
+
+## 2026-12-22 - US-005
+- Projects home screen (src/App.tsx, src/api.ts, styles in global.css): list/empty/loading/error states, new-project dialog (starter font; Google Font option disabled until US-008), inline rename, duplicate, delete confirm dialog, aria-live toasts. Added POST /api/projects/from-starter.
+- Verified in browser with Playwright against built server (create, duplicate, rename, delete).
+- **Learnings:**
+  - Node resolves opentype.js to CJS (no named exports); always import it through `shared/opentype.ts` (handles both Node and bundler). Importing it directly broke the built server (`npm start`) while tests/tsx still passed - after server changes, smoke-test `node dist-server/server/index.js`.
+  - eslint react-hooks forbids calling a setState-ing function synchronously in useEffect; use a promise chain with `.then` instead.
+  - Dialogs use native `<dialog>` + showModal; toasts: success in polite live region, errors role="alert".
+---
