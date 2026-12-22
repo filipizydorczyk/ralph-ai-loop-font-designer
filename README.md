@@ -1,3 +1,20 @@
+﻿# Font Designer — built by an AI loop
+
+A self-hosted web app for designing and exporting custom fonts: start from a bundled font or a Google Font, edit glyph outlines, save projects, and export TTF/OTF/WOFF2 with a ready-to-paste `@font-face` snippet. Setup, environment variables and backups: [`app/README.md`](app/README.md).
+
+This whole app was written autonomously by an AI loop, [Ralph](https://github.com/snarktank/ralph), driving GitHub Copilot through 28 user stories from [`tasks/prd-font-designer.md`](tasks/prd-font-designer.md). It was my first attempt at using an AI loop, done purely out of curiosity.
+
+| Projects | Glyph editor |
+|---|---|
+| ![Projects](app/docs/screenshots/projects.png) | ![Glyph editor](app/docs/screenshots/editor.png) |
+| **Multi-glyph editing** | **Export and website guide** |
+| ![Multi-select editing](app/docs/screenshots/multi-select.png) | ![Export guide](app/docs/screenshots/export.png) |
+
+Run without Docker (from `app/`): `npm ci; npm run build; $env:FONT_DESIGNER_DB="$PWD\data\projects.db"; npm start`, then open http://localhost:3001.
+
+---
+
+# About the Ralph setup used (original README)
 # Ralph for GitHub Copilot (Windows)
 
 Adapted from [snarktank/ralph](https://github.com/snarktank/ralph) (MIT, see `LICENSE.ralph`). Ralph runs GitHub Copilot repeatedly until every story in `prd.json` passes. Each iteration is a fresh instance; memory lives in git history, `scripts/ralph/progress.txt` and `scripts/ralph/prd.json`.
@@ -49,3 +66,4 @@ git log --oneline -10
 - Stories must be small enough for one context window.
 - Archiving: when `branchName` changes, the previous `prd.json`/`progress.txt` go to `scripts/ralph/archive/YYYY-MM-DD-<feature>/`.
 - `flowchart/` is the upstream interactive diagram (`cd flowchart; npm install; npm run dev`).
+
