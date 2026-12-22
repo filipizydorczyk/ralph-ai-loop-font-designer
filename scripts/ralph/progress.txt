@@ -21,3 +21,8 @@ Started: 12/22/2026 10:04:30
 - Installed opentype.js 2.x + @types/opentype.js 1.x (types work).
 - **Learnings:** quadratics are elevated to cubics; closing duplicate point merged on import; .notdef is auto-added on export.
 ---
+
+## 2026-12-22 - US-003
+- Bundled IBM Plex Mono Regular (OFL) in app/server/assets with OFL.txt + LICENSES.md; server/starter-font.ts loadStarterVariant() parses it into the Variant model; test covers A-Z, a-z, 0-9.
+- **Learnings:** assets resolved relative to server/ or dist-server/server/ (both reach app/server/assets); no copy step needed for build. Pass a sliced ArrayBuffer (not Buffer) to opentype parse.
+---
