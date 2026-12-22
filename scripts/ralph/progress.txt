@@ -47,3 +47,8 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright: creating a project made zero non-localhost requests.
 - **Learnings:** simple hash routing (useHashRoute) is used; US-010 should replace ProjectView with the real editor. Playwright is not in app/node_modules - install in a temp dir (`npm i playwright; npx playwright install chromium`). Stop-Process must use a literal PID (print `.Id` from Start-Process).
 ---
+
+## 2026-12-22 - US-007
+- Added server/font-validation.ts: parseUploadedFont(buffer, maxBytes) checks magic bytes (TTF/OTF/WOFF), size limit (FONT_MAX_UPLOAD_BYTES, default 10MB), rejects TTC/WOFF2/fvar/COLR/CBDT/sbix/SVG as 415 unsupported, wraps parse errors; throws FontValidationError {code,status,message}. Tests in font-validation.test.ts (builds a WOFF from the starter TTF via zlib).
+- **Learnings:** opentype.js 2.x cannot read WOFF2, so it is rejected with a clear message. Upload routes (US-008/009) should catch FontValidationError and reply with its status + message. opentype logs console warnings on truncated tables (harmless).
+---
