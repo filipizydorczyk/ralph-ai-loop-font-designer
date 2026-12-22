@@ -12,6 +12,7 @@ import { applyShape, DEFAULT_SHAPE, type ShapeParams } from "./shape";
 import { DEFAULT_TRANSFORM, isIdentity, transformGlyph, type TransformParams } from "./transform";
 import type { Sel } from "./pointEdit";
 import type { Glyph } from "../shared/model.js";
+import { autoSpace, relativeSpacing } from "./spacing";
 import { xHeightOf } from "./canvasView";
 import { type ProjectDetail, saveProject } from "./api";
 import { clearDraft, type Draft, loadDraft, saveDraft } from "./drafts";
@@ -168,14 +169,17 @@ export function Editor({
   const label = glyphLabel;
   const [params, setParams] = useState<TransformParams>(DEFAULT_TRANSFORM);
   const [canvasSel, setCanvasSel] = useState<Sel[]>([]);
+  const batch = selection.size > 1;
+  // Point selections only make sense on one glyph; batch edits act on whole outlines.
+  const effSel = useMemo<Sel[]>(() => (batch ? [] : canvasSel), [batch, canvasSel]);
   const preview = useMemo(
-    () => (current && !isIdentity(params) ? transformGlyph(current, canvasSel, params) : null),
-    [current, canvasSel, params],
+    () => (current && !isIdentity(params) ? transformGlyph(current, effSel, params) : null),
+    [current, effSel, params],
   );
   const [shapeParams, setShapeParams] = useState<ShapeParams>(DEFAULT_SHAPE);
   const shapePreview = useMemo(
-    () => (current && shapeParams.active ? applyShape(current, canvasSel, shapeParams) : null),
-    [current, canvasSel, shapeParams],
+    () => (current && shapeParams.active ? applyShape(current, effSel, shapeParams) : null),
+    [current, effSel, shapeParams],
   );
   const [weightParams, setWeightParams] = useState<WeightParams>(DEFAULT_WEIGHT);
   const weightPreview = useMemo(
@@ -183,22 +187,49 @@ export function Editor({
     [current, weightParams],
   );
   const applyWeightTool = () => {
+    if (batch) return commitBatch((g) => applyWeight(g, weightParams), "Weight / slant / mirror");
     if (!weightPreview) return;
     commitGlyph(weightPreview, "Weight / slant / mirror");
   };
   const applyShaping = () => {
+    if (batch) return commitBatch((g) => applyShape(g, [], shapeParams), "Outline shaping");
     if (!shapePreview) return;
     commitGlyph(shapePreview, "Outline shaping");
   };
   const [spacingDraft, setSpacingDraft] = useState<Glyph | null>(null);
+  const [spacingAuto, setSpacingAuto] = useState<number | null>(null);
   const spacingWorking = spacingDraft && current && spacingDraft.name === current.name ? spacingDraft : null;
+  const spacingFn = useMemo<((g: Glyph) => Glyph) | null>(() => {
+    if (!batch || !spacingWorking || !current) return null;
+    return spacingAuto !== null ? (g) => autoSpace(g, spacingAuto) : relativeSpacing(current, spacingWorking);
+  }, [batch, spacingWorking, spacingAuto, current]);
   const applySpacing = () => {
     if (!spacingWorking) return;
-    commitGlyph(spacingWorking, "Spacing");
+    if (spacingFn) commitBatch(spacingFn, "Spacing");
+    else commitGlyph(spacingWorking, "Spacing");
     setSpacingDraft(null);
+    setSpacingAuto(null);
   };
-  const scopeLabel = canvasSel.length > 0 ? `${canvasSel.length} selected point${canvasSel.length === 1 ? "" : "s"}` : "the whole glyph";
+  // Uncommitted effect of the active tool on every selected glyph, shown in the grid.
+  const batchPreviews = useMemo(() => {
+    if (!batch) return undefined;
+    const fn = !isIdentity(params)
+      ? (g: Glyph) => transformGlyph(g, [], params)
+      : shapeParams.active
+        ? (g: Glyph) => applyShape(g, [], shapeParams)
+        : weightParams.active
+          ? (g: Glyph) => applyWeight(g, weightParams)
+          : spacingFn;
+    if (!fn) return undefined;
+    return new Map(glyphs.filter((g) => selection.has(g.name)).map((g) => [g.name, fn(g)] as const));
+  }, [batch, params, shapeParams, weightParams, spacingFn, glyphs, selection]);
+  const scopeLabel = batch
+    ? `${selection.size} glyphs`
+    : canvasSel.length > 0
+      ? `${canvasSel.length} selected point${canvasSel.length === 1 ? "" : "s"}`
+      : "the whole glyph";
   const applyTransform = () => {
+    if (batch) return commitBatch((g) => transformGlyph(g, [], params), "Transform");
     if (!preview) return;
     commitGlyph(preview, "Transform");
   };
@@ -215,6 +246,11 @@ export function Editor({
       },
       lbl,
     );
+  }
+  function commitBatch(fn: (g: Glyph) => Glyph, lbl: string) {
+    alignGlyphs(fn, lbl, selection);
+    setSpacingDraft(null);
+    setSpacingAuto(null);
   }
   const alignGlyphs = (fn: (g: Glyph) => Glyph, lbl: string, names: Set<string>) => {
     setParams(DEFAULT_TRANSFORM);
@@ -312,9 +348,12 @@ export function Editor({
               baseline={baseline}
               selection={selection}
               active={current?.name ?? null}
+              previews={batchPreviews}
               onSelect={(names, name) => {
                 setSelection(new Set(names));
                 setSelected(name);
+                setSpacingDraft(null);
+                setSpacingAuto(null);
                 setParams(DEFAULT_TRANSFORM);
                 setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
                 setWeightParams((w) => ({ ...DEFAULT_WEIGHT, tool: w.tool }));
@@ -353,12 +392,23 @@ export function Editor({
             <>
               <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
               <ShapePanel params={shapeParams} onParams={setShapeParams} onApply={applyShaping} scopeLabel={scopeLabel} />
-              <WeightPanel params={weightParams} onParams={setWeightParams} onApply={applyWeightTool} />
+              <WeightPanel params={weightParams} onParams={setWeightParams} onApply={applyWeightTool} scopeLabel={scopeLabel} />
               {current && (
                 <AlignPanel multiGlyph={selection.size} glyph={current} sel={canvasSel} onAlign={onAlign} onDistribute={onDistribute} />
               )}
               {current && (
-                <SpacingPanel glyph={current} working={spacingWorking} onWorking={setSpacingDraft} onApply={applySpacing} />
+                <SpacingPanel
+                  glyph={current}
+                  working={spacingWorking}
+                  onWorking={(g) => {
+                    setSpacingDraft(g);
+                    setSpacingAuto(null);
+                  }}
+                  onApply={applySpacing}
+                  scopeLabel={batch ? scopeLabel : undefined}
+                  batch={batch}
+                  onAutoSpace={setSpacingAuto}
+                />
               )}
               <Inspector project={project} onChange={edit} />
             </>

@@ -423,3 +423,4 @@ a.row__title:hover {
 .transform__unit { font-size: 0.75rem; opacity: 0.7; }
 .transform__uniform { font-size: 0.875rem; display: flex; gap: 6px; align-items: center; }
 .transform__actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.glyph-cell.is-previewing { outline: 2px dashed var(--accent); outline-offset: 1px; }

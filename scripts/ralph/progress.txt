@@ -122,3 +122,9 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright (single align + undo, multi-glyph align).
 - **Learnings:** Editor.alignGlyphs(fn, label, names) is the helper for US-020 multi-glyph apply. Contour bbox uses on-curve points only. Vertical 'middle' for outlines centers on (ascender+descender)/2, 'top' on ascender, 'baseline' puts the outline bottom at y=0.
 ---
+
+## 2026-12-22 - US-020
+- Multi-glyph apply: with >1 glyph selected, Transform/Outline shaping/Weight-slant-mirror/Spacing panels say "Applies to N glyphs" and Apply runs the tool on each selected glyph via Editor.commitBatch (one undo step). Point selection is ignored in batch (whole outlines, scale about each glyph's own bbox); Align distribute/point scopes remain disabled in batch. GlyphGrid takes previews (Map name->Glyph) to show uncommitted results (dashed is-previewing cells). Spacing: field edits become a relative shift/advance delta (relativeSpacing in spacing.ts), auto-space is absolute per glyph.
+- Files: Editor.tsx, GlyphGrid.tsx, SpacingPanel.tsx, WeightPanel.tsx, spacing.ts(+test), global.css. Verified with Playwright (preview in grid, apply, undo for transform and auto-space).
+- **Learnings:** Editor's effSel is [] in batch mode; add new batch-capable tools by adding a fn to batchPreviews and a commitBatch branch in their apply handler.
+---

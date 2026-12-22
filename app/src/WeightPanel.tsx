@@ -11,10 +11,12 @@ export function WeightPanel({
   params,
   onParams,
   onApply,
+  scopeLabel = "the whole glyph",
 }: {
   params: WeightParams;
   onParams: (p: WeightParams) => void;
   onApply: () => void;
+  scopeLabel?: string;
 }) {
   const set = (patch: Partial<WeightParams>) => onParams({ ...params, ...patch, active: true });
   const num = (raw: string, fallback: number) => {
@@ -24,7 +26,7 @@ export function WeightPanel({
   return (
     <section className="transform" aria-label="Weight, slant and mirror">
       <h2 className="transform__title">Weight, slant, mirror</h2>
-      <p className="transform__scope">Applies to the whole glyph</p>
+      <p className="transform__scope">Applies to {scopeLabel}</p>
       <div className="transform__fields">
         <label className="transform__field">
           <span>Tool</span>

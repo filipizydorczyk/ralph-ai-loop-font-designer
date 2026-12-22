@@ -59,3 +59,12 @@ export function autoSpace(g: Glyph, value: number): Glyph {
   if (!e) return g;
   return setAdvance(shiftX(g, value - e.min), e.max - e.min + 2 * value);
 }
+
+/** Turns the edit that took `from` to `to` into a function applying the same shift and advance change to other glyphs. */
+export function relativeSpacing(from: Glyph, to: Glyph): (g: Glyph) => Glyph {
+  const a = xExtent(from);
+  const b = xExtent(to);
+  const dx = a && b ? b.min - a.min : 0;
+  const dAdvance = to.advanceWidth - from.advanceWidth;
+  return (g) => setAdvance(shiftX(g, dx), g.advanceWidth + dAdvance);
+}

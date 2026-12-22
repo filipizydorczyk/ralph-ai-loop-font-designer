@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Glyph } from "../shared/model.js";
-import { autoSpace, bearingsOf, setAdvance, setLsb, setRsb, xExtent } from "./spacing";
+import { autoSpace, bearingsOf, relativeSpacing, setAdvance, setLsb, setRsb, xExtent } from "./spacing";
 
 const g: Glyph = {
   unicode: 72,
@@ -48,5 +48,12 @@ describe("spacing", () => {
     expect(bearingsOf(e)).toBeNull();
     expect(setLsb(e, 10)).toBe(e);
     expect(autoSpace(e, 10)).toBe(e);
+  });
+  it("relativeSpacing repeats a shift and advance change on other glyphs", () => {
+    const other = { ...g, advanceWidth: 700 };
+    const fn = relativeSpacing(g, setAdvance(setLsb(g, bearingsOf(g)!.lsb + 20), 650));
+    const r = fn(other);
+    expect(r.advanceWidth).toBe(750);
+    expect(bearingsOf(r)!.lsb).toBe(bearingsOf(other)!.lsb + 20);
   });
 });

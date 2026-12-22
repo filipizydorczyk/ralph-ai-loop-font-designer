@@ -51,6 +51,7 @@ export function GlyphGrid({
   baseline,
   selection,
   active,
+  previews,
   onSelect,
 }: {
   glyphs: Glyph[];
@@ -58,6 +59,8 @@ export function GlyphGrid({
   baseline: Map<string, Glyph>;
   selection: Set<string>;
   active: string | null;
+  /** Uncommitted batch results shown in place of the stored glyph. */
+  previews?: Map<string, Glyph>;
   onSelect: (names: string[], active: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -145,10 +148,12 @@ export function GlyphGrid({
             const edited = base !== g && JSON.stringify(base) !== JSON.stringify(g);
             const missing = isMissing(g);
             const selected = selection.has(g.name);
-            const cls = ["glyph-cell", selected && "is-selected", edited && "is-edited", missing && "is-missing"]
+            const shownGlyph = previews?.get(g.name) ?? g;
+            const previewed = shownGlyph !== g;
+            const cls = ["glyph-cell", selected && "is-selected", edited && "is-edited", missing && "is-missing", previewed && "is-previewing"]
               .filter(Boolean)
               .join(" ");
-            const state = [selected && "selected", edited && "edited", missing && "missing outline"].filter(Boolean);
+            const state = [selected && "selected", edited && "edited", missing && "missing outline", previewed && "previewing"].filter(Boolean);
             return (
               <li key={g.name}>
                 <button
@@ -161,8 +166,8 @@ export function GlyphGrid({
                   onClick={(e: MouseEvent) => pick(g.name, e)}
                   onFocus={() => setFocusName(g.name)}
                 >
-                  <svg viewBox={`0 ${-metrics.ascender} ${Math.max(g.advanceWidth, 1)} ${em}`} aria-hidden="true" focusable="false">
-                    <path d={glyphPath(g)} transform="scale(1,-1)" fill="currentColor" />
+                  <svg viewBox={`0 ${-metrics.ascender} ${Math.max(shownGlyph.advanceWidth, 1)} ${em}`} aria-hidden="true" focusable="false">
+                    <path d={glyphPath(shownGlyph)} transform="scale(1,-1)" fill="currentColor" />
                   </svg>
                   <span className="glyph-cell__label">{glyphLabel(g)}</span>
                   {edited && <span className="glyph-cell__dot" aria-hidden="true" />}
