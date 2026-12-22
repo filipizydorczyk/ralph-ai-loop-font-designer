@@ -100,3 +100,8 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright (preview, cancel, apply, undo).
 - **Learnings:** new inspector tools should render inside Editor's inspector next to Inspector and drive the canvas via a preview glyph (`glyph={preview ?? current}`); selected point carries its handles, selected handle moves alone. New-project dialog name input has no type attr (use `dialog input[required]`).
 ---
+## 2026-12-22 - US-016
+- Added src/spacing.ts (bearingsOf, setAdvance/setLsb/setRsb, autoSpace; LSB shifts outline keeping advance, RSB changes advance) + spacing.test.ts, src/SpacingPanel.tsx (advance/LSB/RSB/auto-space inputs, Preview auto-space, Apply spacing, Reset spacing). Editor holds spacingDraft glyph used as canvas preview; Apply = one undo step 'Spacing'.
+- Verified with Playwright against built server.
+- **Learnings:** panels edit a working glyph (accumulating) and pass it as canvas glyph={preview ?? spacingWorking ?? current}; Editor caption shows committed advance only.
+---

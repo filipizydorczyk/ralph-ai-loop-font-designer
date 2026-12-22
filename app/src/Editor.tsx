@@ -2,6 +2,7 @@ import { type ComponentType, useCallback, useEffect, useMemo, useRef, useState }
 import { GlyphCanvas } from "./GlyphCanvas";
 import { GlyphGrid, glyphLabel } from "./GlyphGrid";
 import { TransformPanel } from "./TransformPanel";
+import { SpacingPanel } from "./SpacingPanel";
 import { DEFAULT_TRANSFORM, isIdentity, transformGlyph, type TransformParams } from "./transform";
 import type { Sel } from "./pointEdit";
 import type { Glyph } from "../shared/model.js";
@@ -165,6 +166,13 @@ export function Editor({
     () => (current && !isIdentity(params) ? transformGlyph(current, canvasSel, params) : null),
     [current, canvasSel, params],
   );
+  const [spacingDraft, setSpacingDraft] = useState<Glyph | null>(null);
+  const spacingWorking = spacingDraft && current && spacingDraft.name === current.name ? spacingDraft : null;
+  const applySpacing = () => {
+    if (!spacingWorking) return;
+    commitGlyph(spacingWorking, "Spacing");
+    setSpacingDraft(null);
+  };
   const scopeLabel = canvasSel.length > 0 ? `${canvasSel.length} selected point${canvasSel.length === 1 ? "" : "s"}` : "the whole glyph";
   const applyTransform = () => {
     if (!preview) return;
@@ -267,7 +275,7 @@ export function Editor({
           {current ? (
             <>
               <GlyphCanvas
-                glyph={preview ?? current}
+                glyph={preview ?? spacingWorking ?? current}
                 metrics={variant.metrics}
                 xHeight={xHeight}
                 onChange={commitGlyph}
@@ -293,6 +301,9 @@ export function Editor({
           {inspectorOpen && (
             <>
               <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
+              {current && (
+                <SpacingPanel glyph={current} working={spacingWorking} onWorking={setSpacingDraft} onApply={applySpacing} />
+              )}
               <Inspector project={project} onChange={edit} />
             </>
           )}
