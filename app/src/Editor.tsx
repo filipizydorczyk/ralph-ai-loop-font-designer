@@ -5,6 +5,8 @@ import { TransformPanel } from "./TransformPanel";
 import { SpacingPanel } from "./SpacingPanel";
 import { ShapePanel } from "./ShapePanel";
 import { WeightPanel } from "./WeightPanel";
+import { AlignPanel } from "./AlignPanel";
+import { type AlignEdge, type AlignScope, alignItems, alignOutline, type DistributeAxis, distributeItems } from "./align";
 import { applyWeight, DEFAULT_WEIGHT, type WeightParams } from "./weight";
 import { applyShape, DEFAULT_SHAPE, type ShapeParams } from "./shape";
 import { DEFAULT_TRANSFORM, isIdentity, transformGlyph, type TransformParams } from "./transform";
@@ -214,6 +216,29 @@ export function Editor({
       lbl,
     );
   }
+  const alignGlyphs = (fn: (g: Glyph) => Glyph, lbl: string, names: Set<string>) => {
+    setParams(DEFAULT_TRANSFORM);
+    setShapeParams((s) => ({ ...DEFAULT_SHAPE, tool: s.tool }));
+    setWeightParams((w) => ({ ...DEFAULT_WEIGHT, tool: w.tool }));
+    edit(
+      {
+        ...project,
+        variants: project.variants.map((v, vi) =>
+          vi === variantIndex ? { ...v, glyphs: v.glyphs.map((x) => (names.has(x.name) ? fn(x) : x)) } : v,
+        ),
+      },
+      lbl,
+    );
+  };
+  const onAlign = (edge: AlignEdge, scope: AlignScope) => {
+    if (!current || !variant) return;
+    if (selection.size > 1) alignGlyphs((g) => alignOutline(g, variant.metrics, edge), "Align outlines", selection);
+    else alignGlyphs((g) => alignItems(g, canvasSel, scope, edge), "Align", new Set([current.name]));
+  };
+  const onDistribute = (axis: DistributeAxis, scope: AlignScope) => {
+    if (!current) return;
+    alignGlyphs((g) => distributeItems(g, canvasSel, scope, axis), "Distribute", new Set([current.name]));
+  };
   const xHeight = useMemo(() => (variant ? xHeightOf(glyphs, variant.metrics) : 0), [glyphs, variant]);
 
   return (
@@ -329,6 +354,9 @@ export function Editor({
               <TransformPanel params={params} onParams={setParams} onApply={applyTransform} scopeLabel={scopeLabel} />
               <ShapePanel params={shapeParams} onParams={setShapeParams} onApply={applyShaping} scopeLabel={scopeLabel} />
               <WeightPanel params={weightParams} onParams={setWeightParams} onApply={applyWeightTool} />
+              {current && (
+                <AlignPanel multiGlyph={selection.size} glyph={current} sel={canvasSel} onAlign={onAlign} onDistribute={onDistribute} />
+              )}
               {current && (
                 <SpacingPanel glyph={current} working={spacingWorking} onWorking={setSpacingDraft} onApply={applySpacing} />
               )}

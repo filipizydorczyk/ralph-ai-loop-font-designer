@@ -117,3 +117,8 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright (offset preview, apply, undo).
 - **Learnings:** clipper-lib is CJS with no types (default import + local d.ts). When running the built server for checks, start it with Start-Process and stop by literal PID.
 ---
+## 2026-12-22 - US-019
+- Added src/align.ts (alignItems for points/contours to selection bounds, distributeItems with equal bbox gaps for 3+ items, alignOutline within advance box / ascender-descender) + align.test.ts, src/AlignPanel.tsx (immediate-apply buttons; contours/points scope). Editor alignGlyphs() applies a function to a set of glyph names in ONE undo step; with multiple glyphs selected in the grid, Align aligns each outline in its advance box.
+- Verified with Playwright (single align + undo, multi-glyph align).
+- **Learnings:** Editor.alignGlyphs(fn, label, names) is the helper for US-020 multi-glyph apply. Contour bbox uses on-curve points only. Vertical 'middle' for outlines centers on (ascender+descender)/2, 'top' on ascender, 'baseline' puts the outline bottom at y=0.
+---
