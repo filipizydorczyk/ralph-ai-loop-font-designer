@@ -138,3 +138,9 @@ Started: 12/22/2026 10:04:30
 - Verified with Playwright against built server (starter font passes, panel renders, export disabled).
 - **Learnings:** control chars/spaces (U+0000-0020, 007F-00A0, etc.) are allowed to be empty; the starter font has .null/uni000D empty glyphs. US-023 should pass onExport to ExportPanel and reuse validateVariant server-side if needed.
 ---
+## 2026-12-22 - US-023
+- Added server/font-export.ts (opentype.js -> OTF, fonteditor-core converts to TTF/WOFF2; name table gets copyright/license/licenseURL), server/export-routes.ts (POST /api/projects/:id/exports {formats, variants?} -> files in FONT_DESIGNER_EXPORTS, default <db dir>/exports; GET /api/projects/:id/exports/:exportId/:file download), ExportPanel now has format/variant choices + download links (disabled while unsaved: exports use the saved project). Blocker issues -> 422. Tests in font-export.test.ts; manual fontTools/OTS step in app/docs/export-validation.md.
+- Fixed fontToVariant reading family/style names (opentype.js 2.x parsed names are grouped by platform, e.g. names.windows) - previously every imported font was named "Untitled".
+- Browser check not run (no Playwright installed); verified built server via HTTP (3 files written).
+- **Learnings:** opentype.js 2.x writes only CFF OTF; fonteditor-core exports `woff2` from main (call `woff2.init()` once for WASM). Constructor options copyright/license/licenseURL set name-table text; setting font.names.X directly throws.
+---

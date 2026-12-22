@@ -85,3 +85,16 @@ export const createGoogleProject = (name: string, family: string) =>
     method: "POST",
     body: JSON.stringify({ name, family }),
   });
+
+export type ExportFormat = "ttf" | "otf" | "woff2";
+
+export interface ExportResult {
+  exportId: string;
+  files: { variant: number; format: ExportFormat; file: string; size: number; url: string }[];
+}
+
+export const exportProject = (id: string, formats: ExportFormat[], variants?: number[]) =>
+  request<ExportResult>(`/api/projects/${id}/exports`, {
+    method: "POST",
+    body: JSON.stringify({ formats, variants }),
+  });

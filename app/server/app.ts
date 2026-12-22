@@ -3,6 +3,8 @@ import Fastify from "fastify";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { registerExportRoutes } from "./export-routes.js";
+import { defaultExportsDir } from "./font-export.js";
 import { GoogleFonts } from "./google-fonts.js";
 import { registerGoogleRoutes } from "./google-routes.js";
 import { registerProjectRoutes } from "./project-routes.js";
@@ -14,6 +16,8 @@ export interface AppOptions {
   dbPath?: string;
   store?: ProjectStore;
   googleFonts?: GoogleFonts;
+  /** Defaults to FONT_DESIGNER_EXPORTS or <data dir>/exports. */
+  exportsDir?: string;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +31,7 @@ export async function buildApp(options: AppOptions = {}) {
   app.addHook("onClose", async () => store.close());
   registerProjectRoutes(app, store);
   registerGoogleRoutes(app, store, options.googleFonts ?? new GoogleFonts());
+  registerExportRoutes(app, store, options.exportsDir ?? defaultExportsDir());
 
   app.get("/api/health", async () => ({ status: "ok" }));
 

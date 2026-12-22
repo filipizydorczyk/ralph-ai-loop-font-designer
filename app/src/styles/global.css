@@ -436,3 +436,5 @@ a.row__title:hover {
 .export-issues__title { font-size: var(--fs-caption); margin: 0 0 var(--space-2); }
 .export-issues--blocker .export-issues__title { color: var(--danger); }
 .export-issues__hint { color: var(--ink-muted); font-size: var(--fs-fine); }
+.export-formats { border: 0; margin: 12px 0; padding: 0; display: grid; gap: 4px; }
+.export-formats legend { font-weight: 600; padding: 0; margin-bottom: 4px; }

@@ -105,8 +105,20 @@ export function glyphToPath(glyph: Glyph): Path {
   return path;
 }
 
+type NameKey = "fontFamily" | "fontSubfamily";
+
+// opentype.js 2.x groups parsed names by platform; older typings expose them flat.
+function nameOf(font: Font, key: NameKey): string | undefined {
+  const names = font.names as unknown as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  for (const group of [names, names.windows, names.unicode, names.macintosh]) {
+    const value = group?.[key]?.en;
+    if (typeof value === "string" && value) return value;
+  }
+  return undefined;
+}
+
 function styleFromNames(font: Font): VariantStyle {
-  const style = (font.names.fontSubfamily?.en ?? "").toLowerCase();
+  const style = (nameOf(font, "fontSubfamily") ?? "").toLowerCase();
   const bold = style.includes("bold");
   const italic = style.includes("italic") || style.includes("oblique");
   if (bold && italic) return "boldItalic";
@@ -134,15 +146,22 @@ export function fontToVariant(font: Font): Variant {
   };
   return {
     style: styleFromNames(font),
-    familyName: font.names.fontFamily?.en ?? "Untitled",
-    styleName: font.names.fontSubfamily?.en ?? "Regular",
+    familyName: nameOf(font, "fontFamily") ?? "Untitled",
+    styleName: nameOf(font, "fontSubfamily") ?? "Regular",
     metrics,
     glyphs,
   };
 }
 
+/** Optional name-table text written into exported fonts. */
+export interface FontNameMeta {
+  copyright?: string;
+  license?: string;
+  licenseURL?: string;
+}
+
 /** Convert an internal Variant back into an opentype.js Font. */
-export function variantToFont(variant: Variant): Font {
+export function variantToFont(variant: Variant, meta: FontNameMeta = {}): Font {
   const glyphs = variant.glyphs.map(
     (g) =>
       new OtGlyph({
@@ -172,6 +191,7 @@ export function variantToFont(variant: Variant): Font {
     unitsPerEm: variant.metrics.unitsPerEm,
     ascender: variant.metrics.ascender,
     descender: variant.metrics.descender,
+    ...meta,
     glyphs,
   };
   return new Font(options as unknown as ConstructorParameters<typeof Font>[0]);

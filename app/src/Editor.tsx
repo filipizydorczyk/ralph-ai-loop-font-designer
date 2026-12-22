@@ -444,7 +444,7 @@ export function Editor({
               )}
               <Inspector project={project} onChange={edit} />
               {variant && (
-                <ExportPanel issues={exportIssues} variantName={variant.styleName || variant.style} onJump={jumpToGlyph} />
+                <ExportPanel issues={exportIssues} variantName={variant.styleName || variant.style} onJump={jumpToGlyph} projectId={project.id} variantIndex={variantIndex} variantCount={variants.length} dirty={dirty} />
               )}
             </>
           )}
