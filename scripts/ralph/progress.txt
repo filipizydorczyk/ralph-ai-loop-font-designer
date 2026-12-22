@@ -26,3 +26,9 @@ Started: 12/22/2026 10:04:30
 - Bundled IBM Plex Mono Regular (OFL) in app/server/assets with OFL.txt + LICENSES.md; server/starter-font.ts loadStarterVariant() parses it into the Variant model; test covers A-Z, a-z, 0-9.
 - **Learnings:** assets resolved relative to server/ or dist-server/server/ (both reach app/server/assets); no copy step needed for build. Pass a sliced ArrayBuffer (not Buffer) to opentype parse.
 ---
+
+## 2026-12-22 - US-004
+- Added server/project-store.ts (node:sqlite, transactions, revision counter) and server/project-routes.ts (POST/GET/PUT/PATCH/DELETE /api/projects, POST /:id/duplicate); stale revision -> 409 {code:"stale_revision", currentRevision}. DB path via FONT_DESIGNER_DB (default /data/projects.db). buildApp accepts {dbPath, store}.
+- **Learnings:** uses built-in node:sqlite (Node 22+, no dependency; prints ExperimentalWarning). Tests must pass dbPath ":memory:" to buildApp or it touches /data. Save/rename require `revision` in body; rename also bumps revision.
+---
+
