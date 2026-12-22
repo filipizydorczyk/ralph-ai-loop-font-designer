@@ -13,6 +13,8 @@ Open http://localhost:3000. Without Docker: `npm ci; npm run build; npm start` (
 
 Development: `npm run dev`. Checks: `npm run typecheck`, `npm run lint`, `npm test`.
 
+End-to-end acceptance test (Playwright, offline; uses a temp database): `npm run build; npx playwright install chromium; npm run test:e2e`. In CI run the same three commands after `npm ci`.
+
 ## Environment variables
 
 | Variable | Default | Purpose |

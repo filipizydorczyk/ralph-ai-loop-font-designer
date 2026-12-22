@@ -167,3 +167,11 @@ Started: 12/22/2026 10:04:30
 - Checks: typecheck passes. Docker is NOT installed on this machine, so the image/compose were not built; restart persistence verified by running the built server twice against the same FONT_DESIGNER_DB (project survived).
 - **Learnings:** runtime image needs app/server/assets copied (font loaded relative to dist-server/server). Docker context is app/. Please test `docker compose up --build` where Docker exists.
 ---
+
+## 2026-12-22 - US-028
+- Added app/scripts/e2e.mjs (npm run test:e2e): spawns the built server on a temp DB/exports dir and drives Chromium via Playwright: create from starter with all non-localhost requests blocked (asserts none), edit glyph A, multi-select B+C and apply Offset Y, save, reload, export TTF (checks magic bytes), rename, delete with cancel + confirm. Playwright added as devDependency; README documents the command.
+- Checks: typecheck, lint, test, build, test:e2e pass.
+- **Learnings:** run 
+pm run build before 	est:e2e; browser binary needs 
+px playwright install chromium once. Empty project list shows two "New project" buttons (use .first()).
+---
